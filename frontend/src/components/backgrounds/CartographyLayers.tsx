@@ -251,7 +251,7 @@ export function DarkPanelContours({ className }: { className?: string }) {
   );
 }
 
-/** Brand mark inspired by architectural elevation contours. */
+/** Brand mark matching public/favicon.svg (architectural elevation contours). */
 export function CampusMark({ className }: { className?: string }) {
   return (
     <svg
@@ -260,10 +260,32 @@ export function CampusMark({ className }: { className?: string }) {
       fill="none"
       aria-hidden="true"
     >
-      <rect width="32" height="32" rx="8" fill="#182923" stroke="rgba(229, 138, 60, 0.45)" strokeWidth="1" />
-      <path d="M7 21 C11 16, 15 16, 18.5 19.5 C21 22, 23.5 21.5, 25 18" stroke="#8A9B91" strokeWidth="1.5" strokeLinecap="round" />
-      <path d="M7 15.5 C11.5 10.5, 16.5 10, 20.5 14 C22.2 15.7, 23.8 15.2, 25 13" stroke="#E58A3C" strokeWidth="1.8" strokeLinecap="round" />
-      <circle cx="19.5" cy="12.5" r="2" fill="#E58A3C" />
+      <rect
+        x="0.5"
+        y="0.5"
+        width="31"
+        height="31"
+        rx="8"
+        fill="#182923"
+        stroke="#E58A3C"
+        strokeOpacity="0.45"
+        strokeWidth="1"
+      />
+      <path
+        d="M6.2 22.1 C9.0 20.2 11.7 20.5 14.8 18.9 C18.1 17.2 21.1 14.8 25.8 16.1"
+        stroke="#8A9B91"
+        strokeWidth="2.35"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M6.2 16.2 C10.0 16.0 12.2 11.5 16.4 10.5 C20.0 9.6 22.2 12.1 25.8 11.3"
+        stroke="#E58A3C"
+        strokeWidth="2.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="16.5" cy="5.8" r="2.2" fill="#E58A3C" />
     </svg>
   );
 }

@@ -1,3 +1,11 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/public/logo.png" />
+    <source media="(prefers-color-scheme: light)" srcset="frontend/public/logo-light.png" />
+    <img src="frontend/public/logo.png" alt="Joineazy Campus" width="320" />
+  </picture>
+</p>
+
 # Joineazy Campus
 
 Full-stack student, group, and assignment management system built for **Joineazy Technical Task 1 (Full Stack Intern)**. Students form project groups, invite peers by email or student ID, open faculty OneDrive folders, and confirm submissions through a server-enforced two-step check. Professors publish assignments to all students or selected groups, monitor group-wise and student-wise confirmations, and inspect completion analytics.
