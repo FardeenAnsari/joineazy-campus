@@ -885,10 +885,72 @@ function TopographyBackgroundContent({
     return () => cancelFrame(tick);
   }, [playing]);
 
-  const point = (event: React.PointerEvent<HTMLDivElement>) => {
-    const rect = event.currentTarget.getBoundingClientRect();
-    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
-  };
+  const triggerRipple = React.useCallback(
+    (x: number, y: number) => {
+      const ripple: Ripple = { x, y, progress: motionValue(0) };
+      ripplesRef.current = [...ripplesRef.current.slice(-3), ripple];
+      animate(ripple.progress, 1, {
+        duration: 2.2,
+        ease: [0.22, 0.45, 0.4, 1],
+      }).then(() => {
+        ripplesRef.current = ripplesRef.current.filter((r) => r !== ripple);
+      });
+    },
+    []
+  );
+
+  // Track pointer movement and clicks on window so foreground overlays never block interactivity.
+  React.useEffect(() => {
+    if (!interactive || reduce) return;
+
+    const getLocalPoint = (clientX: number, clientY: number) => {
+      const container = containerRef.current;
+      if (!container) return null;
+      const rect = container.getBoundingClientRect();
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const inside = x >= 0 && y >= 0 && x <= rect.width && y <= rect.height;
+      return { x, y, inside };
+    };
+
+    const handleWindowMove = (event: PointerEvent) => {
+      const local = getLocalPoint(event.clientX, event.clientY);
+      if (!local || !local.inside) {
+        raised.set(0);
+        return;
+      }
+      pointerX.set(local.x);
+      pointerY.set(local.y);
+      raised.set(1);
+    };
+
+    const handleWindowDown = (event: PointerEvent) => {
+      const target = event.target as Element | null;
+      if (target?.closest('input, button, a, textarea, select, label, form')) return;
+      const local = getLocalPoint(event.clientX, event.clientY);
+      if (!local || !local.inside) return;
+      pointerX.set(local.x);
+      pointerY.set(local.y);
+      raised.set(1);
+      triggerRipple(local.x, local.y);
+    };
+
+    const handleWindowLeave = () => {
+      raised.set(0);
+    };
+
+    window.addEventListener('pointermove', handleWindowMove, { passive: true });
+    window.addEventListener('pointerdown', handleWindowDown, { passive: true });
+    document.addEventListener('pointerleave', handleWindowLeave);
+    window.addEventListener('blur', handleWindowLeave);
+
+    return () => {
+      window.removeEventListener('pointermove', handleWindowMove);
+      window.removeEventListener('pointerdown', handleWindowDown);
+      document.removeEventListener('pointerleave', handleWindowLeave);
+      window.removeEventListener('blur', handleWindowLeave);
+    };
+  }, [interactive, reduce, pointerX, pointerY, raised, triggerRipple]);
 
   return (
     <div
@@ -896,33 +958,9 @@ function TopographyBackgroundContent({
       data-slot="topography-background"
       className={cn('relative size-full overflow-hidden', className)}
       {...props}
-      onPointerMove={(event) => {
-        onPointerMove?.(event);
-        if (!interactive || reduce) return;
-        const { x, y } = point(event);
-        pointerX.set(x);
-        pointerY.set(y);
-        raised.set(1);
-      }}
-      onPointerLeave={(event) => {
-        onPointerLeave?.(event);
-        raised.set(0);
-      }}
-      onPointerDown={(event) => {
-        onPointerDown?.(event);
-        if (!interactive || reduce) return;
-        const { x, y } = point(event);
-        pointerX.set(x);
-        pointerY.set(y);
-        const ripple: Ripple = { x, y, progress: motionValue(0) };
-        ripplesRef.current = [...ripplesRef.current.slice(-3), ripple];
-        animate(ripple.progress, 1, {
-          duration: 2.6,
-          ease: [0.25, 0.4, 0.45, 1],
-        }).then(() => {
-          ripplesRef.current = ripplesRef.current.filter((r) => r !== ripple);
-        });
-      }}
+      onPointerMove={onPointerMove}
+      onPointerLeave={onPointerLeave}
+      onPointerDown={onPointerDown}
     >
       <canvas
         ref={canvasRef}

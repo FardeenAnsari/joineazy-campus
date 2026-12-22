@@ -101,12 +101,12 @@ export function AuthTopographyCanvas({ className }: { className?: string }) {
       {/* Live interactive Animate UI marching-squares contour engine. */}
       <TopographyBackground
         interactive
-        levels={8}
-        speed={0.28}
-        scale={1.08}
-        peak={0.45}
-        lineColor="rgba(138, 155, 145, 0.24)"
-        className="pointer-events-auto absolute inset-0 opacity-90"
+        levels={11}
+        speed={0.34}
+        scale={1.05}
+        peak={0.95}
+        lineColor="rgba(138, 155, 145, 0.28)"
+        className="pointer-events-none absolute inset-0 opacity-60"
       />
 
       {/* Flowing hand-crafted cartographic highlight contours + interconnected nodes. */}
