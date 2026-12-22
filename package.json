@@ -1,0 +1,12 @@
+{
+  "name": "joineazy-campus-workspace",
+  "private": true,
+  "description": "Root tooling scripts for Joineazy Campus (Playwright demo recording)",
+  "type": "module",
+  "scripts": {
+    "demo:record": "node scripts/record-demo.mjs"
+  },
+  "devDependencies": {
+    "playwright": "^1.52.0"
+  }
+}
