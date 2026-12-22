@@ -24,8 +24,10 @@ const RELAX = 2;
 const MIN_FRAME = 10;
 const FEATURE = 280;
 const RANGE = 0.95;
-const HILL_RADIUS = 90;
-const RIPPLE_WIDTH = 60;
+const HILL_RADIUS = 105;
+const RIPPLE_WIDTH = 72;
+const MAX_STRETCH = 220;
+const STRETCH_FALLOFF = 110;
 
 const PERMUTATION = (() => {
   const table = Array.from({ length: 256 }, (_, i) => i);
@@ -298,6 +300,7 @@ uniform float amount;
 uniform float lift;
 uniform float hillRadius;
 uniform vec2 hill;
+uniform vec2 stretch;
 uniform vec4 ripples[4];
 uniform float reach;
 uniform float rippleWidth;
@@ -349,12 +352,25 @@ void main() {
   vec2 point = vec2(gl_FragCoord.x, size.y - gl_FragCoord.y) / dpr;
   vec2 n = point / feature;
   float value = noise(vec3(n, z)) * 1.1 + noise(vec3(n * 2.1, z * 1.7)) * 0.45;
-  if (lift > 0.0) value += lift * exp(-length(point - hill) / hillRadius);
+  if (lift > 0.0) {
+    vec2 diff = point - hill;
+    float stretchLen = length(stretch);
+    if (stretchLen > 0.5) {
+      vec2 dir = stretch / stretchLen;
+      float tension = stretchLen / (stretchLen + 110.0);
+      float along = dot(diff, dir);
+      vec2 perp = diff - dir * along;
+      diff = dir * (along / (1.0 + tension * 1.05)) + perp / (1.0 - tension * 0.24);
+      vec2 wakeCenter = hill + stretch * 0.45;
+      value += lift * 0.38 * tension * exp(-length(point - wakeCenter) / (hillRadius * 1.15));
+    }
+    value += lift * exp(-length(diff) / hillRadius);
+  }
   for (int i = 0; i < 4; i++) {
     vec4 ripple = ripples[i];
     if (ripple.w > 0.5) {
       float d = length(point - ripple.xy) - ripple.z * reach;
-      value += 0.9 * (1.0 - ripple.z) * cos(d / rippleWidth * 1.8) * exp(-(d * d) / (2.0 * rippleWidth * rippleWidth));
+      value += 0.62 * (1.0 - ripple.z) * cos(d / rippleWidth * 1.8) * exp(-(d * d) / (2.0 * rippleWidth * rippleWidth));
     }
   }
   value *= amount;
@@ -379,6 +395,7 @@ type GlFrame = {
   amount: number;
   lift: number;
   hill: [number, number];
+  stretch: [number, number];
   ripples: Float32Array;
   reach: number;
   color: [number, number, number];
@@ -447,6 +464,7 @@ function createGlRenderer(gl: WebGLRenderingContext) {
     lift: at('lift'),
     hillRadius: at('hillRadius'),
     hill: at('hill'),
+    stretch: at('stretch'),
     ripples: at('ripples'),
     reach: at('reach'),
     rippleWidth: at('rippleWidth'),
@@ -469,6 +487,7 @@ function createGlRenderer(gl: WebGLRenderingContext) {
     gl.uniform1f(uniforms.amount, frame.amount);
     gl.uniform1f(uniforms.lift, frame.lift);
     gl.uniform2f(uniforms.hill, frame.hill[0], frame.hill[1]);
+    gl.uniform2f(uniforms.stretch, frame.stretch[0], frame.stretch[1]);
     gl.uniform4fv(uniforms.ripples, frame.ripples);
     gl.uniform1f(uniforms.reach, frame.reach);
     gl.uniform3f(uniforms.color, ...frame.color);
@@ -507,7 +526,7 @@ function TopographyBackgroundContent({
   scale = 1,
   peak = 1,
   interactive = true,
-  transition = { stiffness: 120, damping: 20 },
+  transition = { stiffness: 20, damping: 19, mass: 2.6 },
   className,
   children,
   onPointerMove,
@@ -529,7 +548,7 @@ function TopographyBackgroundContent({
   const raised = useMotionValue(0);
   const hillX = useSpring(pointerX, transition);
   const hillY = useSpring(pointerY, transition);
-  const hill = useSpring(raised, { stiffness: 80, damping: 18 });
+  const hill = useSpring(raised, { stiffness: 24, damping: 20, mass: 1.8 });
   const rise = useMotionValue(reduce ? 1 : 0);
   const ripplesRef = React.useRef<Ripple[]>([]);
   const drawRef = React.useRef<(time: number, looping?: boolean) => void>(
@@ -612,6 +631,10 @@ function TopographyBackgroundContent({
           ripples[i * 4 + 2] = ripple.progress.get();
           ripples[i * 4 + 3] = 1;
         });
+        const rawDx = pointerX.get() - hillX.get();
+        const rawDy = pointerY.get() - hillY.get();
+        const rawLen = Math.hypot(rawDx, rawDy);
+        const clampedScale = rawLen > MAX_STRETCH ? MAX_STRETCH / rawLen : 1;
         render({
           width,
           height,
@@ -622,6 +645,7 @@ function TopographyBackgroundContent({
           amount: rise.get(),
           lift: hill.get() * peak * 1.5,
           hill: [hillX.get(), hillY.get()],
+          stretch: [rawDx * clampedScale, rawDy * clampedScale],
           ripples,
           reach: Math.hypot(width, height) * 0.8,
           color: rgb,
@@ -690,6 +714,18 @@ function TopographyBackgroundContent({
       const lift = hill.get() * peak * 1.5;
       const hx = hillX.get();
       const hy = hillY.get();
+      const rawDx = pointerX.get() - hx;
+      const rawDy = pointerY.get() - hy;
+      const rawLen = Math.hypot(rawDx, rawDy);
+      const clampedScale = rawLen > MAX_STRETCH ? MAX_STRETCH / rawLen : 1;
+      const sx = rawDx * clampedScale;
+      const sy = rawDy * clampedScale;
+      const sLen = Math.hypot(sx, sy);
+      const sDirX = sLen > 0.5 ? sx / sLen : 0;
+      const sDirY = sLen > 0.5 ? sy / sLen : 0;
+      const tension = sLen > 0.5 ? sLen / (sLen + STRETCH_FALLOFF) : 0;
+      const wakeX = hx + sx * 0.45;
+      const wakeY = hy + sy * 0.45;
       const ripples = ripplesRef.current;
       const reach = Math.hypot(width, height) * 0.8;
       const amount = rise.get();
@@ -702,15 +738,30 @@ function TopographyBackgroundContent({
           const ny = y / size;
           let value =
             noise(nx, ny, z) * 1.1 + noise(nx * 2.1, ny * 2.1, z * 1.7) * 0.45;
-          const dx = x - hx;
-          const dy = y - hy;
-          if (lift > 0)
+          let dx = x - hx;
+          let dy = y - hy;
+          if (lift > 0) {
+            if (tension > 0) {
+              const along = dx * sDirX + dy * sDirY;
+              const perpX = dx - sDirX * along;
+              const perpY = dy - sDirY * along;
+              const alongScale = 1 + tension * 1.05;
+              const perpScale = 1 - tension * 0.24;
+              dx = (sDirX * along) / alongScale + perpX / perpScale;
+              dy = (sDirY * along) / alongScale + perpY / perpScale;
+              value +=
+                lift *
+                0.38 *
+                tension *
+                Math.exp(-Math.hypot(x - wakeX, y - wakeY) / (HILL_RADIUS * 1.15));
+            }
             value += lift * Math.exp(-Math.hypot(dx, dy) / HILL_RADIUS);
+          }
           for (const ripple of ripples) {
             const p = ripple.progress.get();
             const d = Math.hypot(x - ripple.x, y - ripple.y) - p * reach;
             value +=
-              0.9 *
+              0.62 *
               (1 - p) *
               Math.cos((d / RIPPLE_WIDTH) * 1.8) *
               Math.exp(-(d * d) / (2 * RIPPLE_WIDTH * RIPPLE_WIDTH));
@@ -890,8 +941,8 @@ function TopographyBackgroundContent({
       const ripple: Ripple = { x, y, progress: motionValue(0) };
       ripplesRef.current = [...ripplesRef.current.slice(-3), ripple];
       animate(ripple.progress, 1, {
-        duration: 2.2,
-        ease: [0.22, 0.45, 0.4, 1],
+        duration: 3.8,
+        ease: [0.16, 0.45, 0.32, 1],
       }).then(() => {
         ripplesRef.current = ripplesRef.current.filter((r) => r !== ripple);
       });
