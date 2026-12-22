@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+*/node_modules/
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# Build outputs
+dist/
+*/dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# LaTeX build artifacts (keep final PDF & .tex)
+docs/submission/*.aux
+docs/submission/*.out
+docs/submission/*.fls
+docs/submission/*.fdb_latexmk
+docs/submission/*.synctex.gz
+docs/submission/*.png
+
+# Verification screenshots & local-only docs/media
+.verify/
+.hallmark/
+docs/

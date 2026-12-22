@@ -1,0 +1,64 @@
+# Full-stack Docker Compose setup for Joineazy Campus.
+# Starts PostgreSQL 16 (mapped to host 5433 to avoid local 5432 collisions),
+# runs migrations + idempotent seed on API startup, and serves the React SPA via Nginx.
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: joineazy-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-campus}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-campus_local_dev_pw}
+      POSTGRES_DB: ${POSTGRES_DB:-joineazy_campus}
+    ports:
+      - "${POSTGRES_HOST_PORT:-5433}:5432"
+    volumes:
+      - joineazy_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-campus} -d ${POSTGRES_DB:-joineazy_campus}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: joineazy-backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      PORT: 4100
+      DATABASE_URL: postgresql://${POSTGRES_USER:-campus}:${POSTGRES_PASSWORD:-campus_local_dev_pw}@postgres:5432/${POSTGRES_DB:-joineazy_campus}
+      JWT_SECRET: ${JWT_SECRET:-change-this-secret-in-production-joineazy-campus-2026}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-24h}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5174}
+      SEED_ON_START: "true"
+    ports:
+      - "${BACKEND_PORT:-4100}:4100"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:4100/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_URL: ${VITE_API_URL:-http://localhost:4100/api}
+    container_name: joineazy-frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+
+volumes:
+  joineazy_pg_data:
