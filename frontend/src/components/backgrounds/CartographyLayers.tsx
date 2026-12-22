@@ -102,10 +102,10 @@ export function AuthTopographyCanvas({ className }: { className?: string }) {
       <TopographyBackground
         interactive
         levels={11}
-        speed={0.22}
-        scale={1.05}
-        peak={0.85}
-        transition={{ stiffness: 18, damping: 19, mass: 2.8 }}
+        speed={0.2}
+        scale={1.08}
+        peak={0.82}
+        transition={{ stiffness: 14, damping: 18, mass: 3.2 }}
         lineColor="rgba(138, 155, 145, 0.28)"
         className="pointer-events-none absolute inset-0 opacity-60"
       />
