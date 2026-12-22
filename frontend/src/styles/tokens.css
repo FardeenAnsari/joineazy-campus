@@ -1,0 +1,103 @@
+/* Hallmark · shape: app screen · genre: modern-minimal · theme: spruce-obsidian-amber (custom by request) · states: 4 · contrast: pass · v2.0.0 */
+/* Critique: Hybrid dark spruce obsidian sidebar (#0C1110) and selective analytics panels (#12201B) paired with warm off-white workspace (#F3F5F2), white cards, Signal Amber accent (#E58A3C), and restrained topographic cartography SVG layers. */
+/* waive 7b: clean #FFFFFF cards on #F3F5F2 warm off-white workspace explicitly requested by user */
+
+:root {
+  /* Brand & Structural Surfaces */
+  --spruce-950: #0C1110;
+  --spruce-900: #12201B;
+  --spruce-850: #182923;
+  --spruce-800: #21362E;
+  --spruce-hover-soft: rgba(24, 41, 35, 0.65);
+  --spruce-card-dim: rgba(12, 17, 16, 0.45);
+  --spruce-auth-card: rgba(18, 32, 27, 0.82);
+  --spruce-scrim: rgba(12, 17, 16, 0.58);
+  --spruce-track: rgba(138, 155, 145, 0.2);
+  --spruce-border: rgba(138, 155, 145, 0.18);
+  --spruce-border-strong: rgba(138, 155, 145, 0.32);
+
+  /* Light Workspace Surfaces */
+  --canvas: #F3F5F2;
+  --surface: #FFFFFF;
+  --surface-tint: #FCFDFC;
+  --surface-subtle: #EAEFEA;
+  --surface-subtle-hover: #DFE6DF;
+  --surface-hover: #F0F3F0;
+  --border: #DCE2DC;
+  --border-card-light: rgba(220, 226, 220, 0.9);
+  --border-strong: #BFC9C1;
+  --chart-pending: #D5DDD6;
+
+  /* Ink Hierarchy (WCAG AA >= 4.5:1 verified) */
+  --ink: #131B18;
+  --ink-muted: #4A5A52;
+  --ink-subtle: #57685F;
+
+  --ink-on-dark: #EEF2EE;
+  --ink-on-dark-muted: #A9B7AF;
+  --ink-on-dark-subtle: #8A9B91;
+
+  /* Signal Amber Brand Accent */
+  --amber: #E58A3C;
+  --amber-hover: #D47829;
+  --amber-text: #9C4D0C;
+  --amber-soft: rgba(229, 138, 60, 0.14);
+  --amber-soft-dark: rgba(229, 138, 60, 0.18);
+  --amber-border: rgba(229, 138, 60, 0.42);
+
+  /* Sage, Emerald & Teal Accents */
+  --sage: #8A9B91;
+  --sage-soft: rgba(138, 155, 145, 0.16);
+  --success: #1F7458;
+  --success-dark: #4EC99B;
+  --success-dark-soft: rgba(78, 201, 155, 0.14);
+  --success-dark-border: rgba(78, 201, 155, 0.3);
+  --success-soft: rgba(31, 116, 88, 0.11);
+  --success-border: rgba(31, 116, 88, 0.28);
+  --teal: #256F6F;
+  --teal-soft: rgba(37, 111, 111, 0.11);
+  --teal-border: rgba(37, 111, 111, 0.28);
+
+  /* Warning & Danger */
+  --warning: #9C4D0C;
+  --warning-soft: rgba(229, 138, 60, 0.15);
+  --warning-border: rgba(229, 138, 60, 0.36);
+  --danger: #B33A3A;
+  --danger-dark: #E67575;
+  --danger-soft: rgba(179, 58, 58, 0.1);
+  --danger-border: rgba(179, 58, 58, 0.28);
+
+  /* Typography */
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+
+  /* Radii (architectural, refined — no oversized pills on cards) */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
+
+  /* Subtle Architectural Elevation */
+  --shadow-card: 0 1px 2px rgba(12, 17, 16, 0.04), 0 0 0 1px var(--border);
+  --shadow-raised: 0 8px 24px -8px rgba(12, 17, 16, 0.12), 0 2px 6px rgba(12, 17, 16, 0.04);
+  --shadow-dark-panel: 0 12px 32px -12px rgba(12, 17, 16, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-auth-card: 0 24px 64px -24px rgba(0, 0, 0, 0.65);
+
+  /* Motion (Emil Kowalski / Apple Design curves) */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 110ms;
+  --dur-micro: 160ms;
+  --dur-short: 220ms;
+  --dur-panel: 300ms;
+
+  /* Semantic Z-Index Scale */
+  --z-base: 0;
+  --z-sticky: 20;
+  --z-sidebar: 30;
+  --z-dropdown: 40;
+  --z-backdrop: 50;
+  --z-modal: 60;
+  --z-toast: 70;
+}

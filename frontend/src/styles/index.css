@@ -1,0 +1,36 @@
+@import "./tokens.css";
+@import "tailwindcss";
+@import "./base.css";
+
+/* Map our CSS custom properties into Tailwind v4 semantic utilities. */
+@theme inline {
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-background: var(--canvas);
+  --color-foreground: var(--ink);
+  --color-surface: var(--surface);
+  --color-surface-subtle: var(--surface-subtle);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+
+  --color-spruce-950: var(--spruce-950);
+  --color-spruce-900: var(--spruce-900);
+  --color-spruce-850: var(--spruce-850);
+  --color-spruce-800: var(--spruce-800);
+
+  --color-amber-brand: var(--amber);
+  --color-amber-hover: var(--amber-hover);
+  --color-amber-text: var(--amber-text);
+  --color-sage: var(--sage);
+  --color-teal-brand: var(--teal);
+
+  --color-primary: var(--spruce-900);
+  --color-primary-foreground: var(--ink-on-dark);
+  --color-muted: var(--surface-subtle);
+  --color-muted-foreground: var(--ink-muted);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+}
