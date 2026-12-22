@@ -5,10 +5,10 @@
  */
 import * as React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { motion } from 'motion/react';
-import { ArrowRight, CheckCircle2, Layers, ShieldCheck, Users } from 'lucide-react';
+import { motion, useReducedMotion } from 'motion/react';
+import { ArrowDown, ArrowRight, CheckCircle2, ExternalLink, Layers, PlayCircle, ShieldCheck, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { AuthTopographyCanvas, CampusMark } from '@/components/backgrounds/CartographyLayers';
+import { AuthTopographyCanvas, CampusMark, DarkPanelContours } from '@/components/backgrounds/CartographyLayers';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { apiRequest, ApiError } from '@/lib/api';
@@ -40,9 +40,13 @@ const DEMO_ACCOUNTS = [
   },
 ];
 
+const FULL_DEMO_URL = 'https://drive.google.com/file/d/1STmisUPGrRMZDeYzMdrtoSvol7G0-6tM/view?usp=sharing';
+const GITHUB_URL = 'https://github.com/FardeenAnsari/joineazy-campus';
+
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate();
   const setSession = useAuthStore((s) => s.setSession);
+  const shouldReduceMotion = useReducedMotion();
 
   const [fullName, setFullName] = React.useState('');
   const [studentId, setStudentId] = React.useState('');
@@ -104,9 +108,10 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="relative flex min-h-[100dvh] w-full flex-col lg:flex-row bg-[var(--spruce-950)]">
-      {/* Expressive animated topographic background spans the entire auth shell. */}
-      <AuthTopographyCanvas />
+    <div className="min-h-[100dvh] w-full bg-[var(--spruce-950)]">
+      <div className="relative flex min-h-[100dvh] w-full flex-col lg:flex-row bg-[var(--spruce-950)]">
+        {/* Expressive animated topographic background spans the hero shell. */}
+        <AuthTopographyCanvas />
 
       {/* Left architectural introduction */}
       <section className="relative z-10 flex flex-1 flex-col justify-between p-6 sm:p-10 lg:p-14 text-[var(--ink-on-dark)]">
@@ -166,9 +171,18 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </dl>
         </motion.div>
 
-        <div className="hidden items-center gap-2 text-[12.5px] text-[var(--ink-on-dark-subtle)] lg:flex">
-          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success-dark)]" aria-hidden="true" />
-          <span>Interactive contour map responds to pointer movement and click ripples.</span>
+        <div className="hidden items-center justify-between gap-4 text-[12.5px] text-[var(--ink-on-dark-subtle)] lg:flex">
+          <div className="flex items-center gap-2">
+            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success-dark)]" aria-hidden="true" />
+            <span>Interactive contour map responds to pointer movement and click ripples.</span>
+          </div>
+          <a
+            href="#about"
+            className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--ink-on-dark-muted)] hover:text-[var(--amber)] transition-colors"
+          >
+            About &amp; demo
+            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
         </div>
       </section>
 
@@ -305,6 +319,125 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           </div>
         </motion.div>
       </section>
+      </div>
+
+      {/* Footer About section showcasing short desktop and mobile demo videos */}
+      <footer
+        id="about"
+        className="relative overflow-hidden border-t border-[var(--spruce-border)] bg-[var(--spruce-900)] px-6 py-14 text-[var(--ink-on-dark)] sm:px-10 lg:px-14 lg:py-16"
+      >
+        <DarkPanelContours />
+        <div className="relative z-10 mx-auto max-w-6xl">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="max-w-2xl">
+              <p className="font-code text-[11.5px] font-semibold uppercase tracking-[0.14em] text-[var(--amber)]">
+                About
+              </p>
+              <h2 className="mt-2 font-display text-[26px] font-semibold tracking-[-0.025em] text-[var(--ink-on-dark)] sm:text-[32px]">
+                About Joineazy Campus
+              </h2>
+              <p className="mt-2.5 text-[14.5px] leading-relaxed text-[var(--ink-on-dark-muted)]">
+                Built by Fardeen Ansari with React 19, TypeScript, Tailwind CSS v4, Express, and PostgreSQL (Neon in production, Docker for local dev). Students form project teams by email or student ID, open faculty OneDrive folders, and confirm hand-ins through a two-step check that rejects skipped requests on the server.
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 shrink-0">
+              <a
+                href={FULL_DEMO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-scale inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--amber-soft-dark)] px-4 text-[13.5px] font-semibold text-[var(--amber)] hover:bg-[var(--amber)] hover:text-[var(--spruce-950)] transition-colors"
+              >
+                <PlayCircle className="h-4 w-4" aria-hidden="true" />
+                Full narrated demo (2m 26s)
+                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+              </a>
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="press-scale inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-850)] px-4 text-[13.5px] font-medium text-[var(--ink-on-dark)] hover:border-[var(--ink-on-dark-muted)] transition-colors"
+              >
+                GitHub repo
+                <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-on-dark-subtle)]" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          <div className="mt-10 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_248px]">
+            <figure className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-950)] shadow-[var(--shadow-dark-panel)]">
+              <video
+                src="/demo/demo.mp4"
+                poster="/og-image.png"
+                autoPlay={!shouldReduceMotion}
+                loop
+                muted
+                playsInline
+                controls
+                preload="metadata"
+                aria-label="Joineazy Campus desktop walkthrough video"
+                className="block aspect-video w-full bg-[var(--spruce-950)] object-cover"
+              />
+              <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--spruce-border)] px-4 py-3 text-[12.5px] text-[var(--ink-on-dark-muted)]">
+                <span className="font-medium text-[var(--ink-on-dark)]">Desktop walkthrough (31s)</span>
+                <span>Login, two-step confirmation, faculty tracking &amp; overview chart</span>
+              </figcaption>
+            </figure>
+
+            <figure className="mx-auto w-full max-w-[248px] overflow-hidden rounded-[24px] border border-[var(--spruce-border-strong)] bg-[var(--spruce-950)] shadow-[var(--shadow-dark-panel)]">
+              <video
+                src="/demo/demo-mobile.mp4"
+                autoPlay={!shouldReduceMotion}
+                loop
+                muted
+                playsInline
+                controls
+                preload="metadata"
+                aria-label="Joineazy Campus mobile walkthrough video"
+                className="block aspect-[390/844] w-full bg-[var(--spruce-950)] object-cover"
+              />
+              <figcaption className="border-t border-[var(--spruce-border)] px-3.5 py-2.5 text-center text-[12px] text-[var(--ink-on-dark-muted)]">
+                <span className="font-medium text-[var(--ink-on-dark)]">Mobile flow</span> · 390&times;844
+              </figcaption>
+            </figure>
+          </div>
+
+          <div className="mt-10 flex flex-col gap-3 border-t border-[var(--spruce-border)] pt-6 text-[12.5px] text-[var(--ink-on-dark-subtle)] sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-2">
+              <CampusMark className="h-5 w-5" />
+              <span>Joineazy Campus &middot; Built by Fardeen Ansari</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-5">
+              <a
+                href={FULL_DEMO_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--ink-on-dark)] transition-colors"
+              >
+                Full demo video
+              </a>
+              <a
+                href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[var(--ink-on-dark)] transition-colors"
+              >
+                Source code
+              </a>
+              <a
+                href="#top"
+                onClick={(e) => {
+                  e.preventDefault();
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className="hover:text-[var(--ink-on-dark)] transition-colors"
+              >
+                Back to sign in
+              </a>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }
