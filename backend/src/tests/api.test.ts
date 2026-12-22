@@ -11,7 +11,7 @@ process.env.NODE_ENV = 'test';
 process.env.DATABASE_URL = 'postgresql://wasim@localhost:5432/joineazy_campus_test';
 process.env.JWT_SECRET = 'test-secret-key-joineazy-campus-integration-2026';
 
-const { createApp } = await import('../app.js');
+const { createApp } = await import('../createApp.js');
 const { runMigrations } = await import('../db/migrate.js');
 const { seedDatabase } = await import('../db/seed.js');
 const { pool, closePool } = await import('../config/db.js');

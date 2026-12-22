@@ -22,4 +22,4 @@ COPY --from=builder /app/dist ./dist
 COPY --from=builder /app/src/db/migrations ./dist/db/migrations
 
 EXPOSE 4100
-CMD ["sh", "-c", "node dist/db/migrate.js && ([ \"$SEED_ON_START\" = \"true\" ] && node dist/db/seed.js || true) && node dist/server.js"]
+CMD ["sh", "-c", "node dist/db/migrate.js && ([ \"$SEED_ON_START\" = \"true\" ] && node dist/db/seed.js || true) && node dist/localServer.js"]

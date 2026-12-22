@@ -1,5 +1,5 @@
 /**
- * Express application assembly (kept separate from server.ts for Supertest integration tests).
+ * Express application assembly (kept separate from localServer.ts for Supertest integration tests).
  */
 import express from 'express';
 import cors from 'cors';
@@ -8,6 +8,7 @@ import morgan from 'morgan';
 import rateLimit from 'express-rate-limit';
 import { env } from './config/env.js';
 import { pool } from './config/db.js';
+import { HttpError } from './utils/httpError.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { studentsRouter } from './modules/students/students.routes.js';
 import { groupsRouter } from './modules/groups/groups.routes.js';
@@ -16,21 +17,37 @@ import { submissionsRouter } from './modules/submissions/submissions.routes.js';
 import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 
+function isSameOrigin(origin: string, host?: string): boolean {
+  if (!host) return false;
+  try {
+    return new URL(origin).host === host;
+  } catch {
+    return false;
+  }
+}
+
 export function createApp() {
   const app = express();
 
+  // Trust the first proxy hop (Vercel / reverse proxy) so rate limiting sees the real client IP.
+  app.set('trust proxy', 1);
+
   app.use(helmet());
   app.use(
-    cors({
-      origin(origin, callback) {
-        // Allow server-to-server / curl / test requests without an Origin header.
-        if (!origin) return callback(null, true);
-        if (env.corsOrigins.includes(origin) || env.NODE_ENV === 'development') {
-          return callback(null, true);
-        }
-        return callback(new Error('Origin not allowed by CORS policy.'));
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const origin = req.header('Origin');
+      // Allow requests without Origin (curl/tests), same-origin browser writes on Vercel,
+      // configured CORS_ORIGIN entries, or any local origin in development.
+      if (
+        !origin ||
+        isSameOrigin(origin, req.header('Host')) ||
+        env.corsOrigins.includes(origin) ||
+        env.NODE_ENV === 'development'
+      ) {
+        callback(null, { origin: true, credentials: true });
+        return;
+      }
+      callback(new HttpError(403, 'Origin not allowed by CORS policy.', 'CORS_FORBIDDEN'));
     })
   );
 

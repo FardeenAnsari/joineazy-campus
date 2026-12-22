@@ -5,9 +5,10 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "tsx watch src/server.ts",
+    "dev": "tsx watch src/localServer.ts",
     "build": "tsc -p tsconfig.json",
-    "start": "node dist/server.js",
+    "build:vercel": "tsc -p tsconfig.json && npx esbuild src/vercelEntry.ts --bundle --platform=node --format=cjs --external:pg-native --footer:js=\"module.exports = module.exports.default;\" --outfile=vercel.cjs",
+    "start": "node dist/localServer.js",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
