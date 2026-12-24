@@ -1,73 +1,73 @@
 /**
- * Admin group-wise and student-wise submission tracking matrix.
- * Includes URL-synced filters (assignment, group, status), live search, and CSV export.
+ * Cross-course professor submission tracking matrix (/professor/submissions).
+ * Filters by course, assignment, group, and status (pending | submitted | acknowledged | overdue).
  */
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { CheckCircle2, ClipboardCheck, Clock, Download, Search } from 'lucide-react';
+import { ClipboardCheck, Download, Search } from 'lucide-react';
 import { apiRequest, ApiError } from '@/lib/api';
 import { WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
+import { SubmissionStatusBadge, SubmissionTypeBadge } from '@/components/campus/StatusBadge';
 import { Avatar } from '@/components/ui/avatar';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input, Select } from '@/components/ui/input';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/states';
 import { formatDateTime, pluralize } from '@/lib/format';
-import type { Assignment, Group, TrackingRow } from '@/types';
+import type { Assignment, Group, ProfessorCourseCard, TrackingRow } from '@/types';
 
 export function AdminSubmissionsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [rows, setRows] = React.useState<TrackingRow[]>([]);
+  const [courses, setCourses] = React.useState<ProfessorCourseCard[]>([]);
   const [assignments, setAssignments] = React.useState<Assignment[]>([]);
   const [groups, setGroups] = React.useState<Group[]>([]);
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState('');
 
+  const courseId = searchParams.get('courseId') || '';
   const assignmentId = searchParams.get('assignmentId') || '';
   const groupId = searchParams.get('groupId') || '';
   const status = searchParams.get('status') || 'all';
   const query = searchParams.get('q') || '';
 
-  const loadMeta = React.useCallback(async () => {
-    try {
-      const [aRes, gRes] = await Promise.all([
-        apiRequest<{ assignments: Assignment[] }>('/assignments'),
-        apiRequest<{ groups: Group[] }>('/groups'),
-      ]);
-      setAssignments(aRes.assignments);
-      setGroups(gRes.groups);
-    } catch {
-      // Main tracking fetch reports visible error state.
-    }
-  }, []);
-
   const requestIdRef = React.useRef(0);
 
+  React.useEffect(() => {
+    Promise.all([
+      apiRequest<{ courses: ProfessorCourseCard[] }>('/courses'),
+      apiRequest<{ assignments: Assignment[] }>('/assignments'),
+      apiRequest<{ groups: Group[] }>('/groups'),
+    ])
+      .then(([c, a, g]) => {
+        setCourses(c.courses);
+        setAssignments(a.assignments);
+        setGroups(g.groups);
+      })
+      .catch(() => {});
+  }, []);
+
   const loadRows = React.useCallback(async () => {
-    const requestId = ++requestIdRef.current;
+    const reqId = ++requestIdRef.current;
     setLoading(true);
     setError('');
     try {
       const qs = new URLSearchParams();
+      if (courseId) qs.set('courseId', courseId);
       if (assignmentId) qs.set('assignmentId', assignmentId);
       if (groupId) qs.set('groupId', groupId);
       if (status && status !== 'all') qs.set('status', status);
       const res = await apiRequest<{ rows: TrackingRow[] }>(
         `/analytics/tracking${qs.toString() ? `?${qs.toString()}` : ''}`
       );
-      if (requestId === requestIdRef.current) setRows(res.rows);
+      if (reqId === requestIdRef.current) setRows(res.rows);
     } catch (err) {
-      if (requestId === requestIdRef.current) {
+      if (reqId === requestIdRef.current) {
         setError(err instanceof ApiError ? err.message : 'Unable to load submissions.');
       }
     } finally {
-      if (requestId === requestIdRef.current) setLoading(false);
+      if (reqId === requestIdRef.current) setLoading(false);
     }
-  }, [assignmentId, groupId, status]);
-
-  React.useEffect(() => {
-    loadMeta();
-  }, [loadMeta]);
+  }, [courseId, assignmentId, groupId, status]);
 
   React.useEffect(() => {
     loadRows();
@@ -88,35 +88,37 @@ export function AdminSubmissionsPage() {
         r.studentName.toLowerCase().includes(q) ||
         r.studentEmail.toLowerCase().includes(q) ||
         r.studentCode.toLowerCase().includes(q) ||
-        (r.groupName ?? '').toLowerCase().includes(q)
+        (r.groupName ?? '').toLowerCase().includes(q) ||
+        (r.courseCode ?? '').toLowerCase().includes(q)
     );
   }, [rows, query]);
 
   function exportCsv() {
-    const header = ['Assignment', 'Student Name', 'Student ID', 'Email', 'Group', 'Status', 'Step 1 At', 'Confirmed At', 'Note'];
-    // Prefix spreadsheet formula triggers so exported notes open safely in Excel/Sheets.
-    const escape = (val: string | null) => {
-      const raw = String(val ?? '');
+    const header = ['Course', 'Assignment', 'Type', 'Student', 'ID', 'Group', 'Status', 'Overdue', 'Submitted At', 'Acknowledged By', 'Acknowledged At', 'Note'];
+    const esc = (v: unknown) => {
+      const raw = String(v ?? '');
       const safe = /^[=+\-@\t\r]/.test(raw) ? `'${raw}` : raw;
       return `"${safe.replace(/"/g, '""')}"`;
     };
     const body = filtered.map((r) =>
       [
+        r.courseCode ?? '',
         r.assignmentTitle,
+        r.submissionType,
         r.studentName,
         r.studentCode,
-        r.studentEmail,
         r.groupName ?? 'Ungrouped',
         r.status,
-        r.stepOneAt ?? '',
-        r.confirmedAt ?? '',
+        r.isOverdue ? 'Yes' : 'No',
+        r.submittedAt ?? '',
+        r.acknowledgedByName ?? '',
+        r.acknowledgedAt ?? '',
         r.note,
       ]
-        .map(escape)
+        .map(esc)
         .join(',')
     );
-    const csv = [header.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([[header.join(','), ...body].join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
@@ -126,7 +128,7 @@ export function AdminSubmissionsPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 page-unfold">
       <header className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-7 sm:px-8">
         <WorkspaceHeaderContours />
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -135,7 +137,7 @@ export function AdminSubmissionsPage() {
               Submissions
             </h1>
             <p className="mt-1.5 max-w-xl text-[14.5px] text-[var(--ink-muted)]">
-              Filter student-wise and group-wise confirmation records across every assignment.
+              Filter student-wise and group-wise records across all courses you teach.
             </p>
           </div>
           <Button variant="secondary" disabled={filtered.length === 0} onClick={exportCsv}>
@@ -146,74 +148,57 @@ export function AdminSubmissionsPage() {
       </header>
 
       <div className="space-y-4 px-5 sm:px-8">
-        {/* Filter controls */}
-        <div className="grid gap-3 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 md:grid-cols-2 xl:grid-cols-[minmax(0,1.2fr)_repeat(3,minmax(0,0.85fr))]">
+        <div className="grid gap-3 rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4 md:grid-cols-2 xl:grid-cols-5">
           <div className="relative">
-            <Search
-              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-subtle)]"
-              aria-hidden="true"
-            />
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--ink-subtle)]" aria-hidden="true" />
             <Input
               aria-label="Search students or groups"
-              placeholder="Search student, ID, email, or group..."
+              placeholder="Search student, ID, group..."
               value={query}
               onChange={(e) => setFilter('q', e.target.value)}
-              className="h-9 pl-9"
+              className="pl-9"
             />
           </div>
-
-          <Select
-            aria-label="Filter by assignment"
-            value={assignmentId}
-            onChange={(e) => setFilter('assignmentId', e.target.value)}
-          >
+          <Select aria-label="Filter by course" value={courseId} onChange={(e) => setFilter('courseId', e.target.value)}>
+            <option value="">All courses</option>
+            {courses.map((c) => (
+              <option key={c.id} value={c.id}>{c.code} — {c.title}</option>
+            ))}
+          </Select>
+          <Select aria-label="Filter by assignment" value={assignmentId} onChange={(e) => setFilter('assignmentId', e.target.value)}>
             <option value="">All assignments</option>
-            {assignments.map((a) => (
-              <option key={a.id} value={a.id}>
-                {a.title}
-              </option>
+            {assignments.filter((a) => !courseId || a.courseId === courseId).map((a) => (
+              <option key={a.id} value={a.id}>{a.title}</option>
             ))}
           </Select>
-
-          <Select
-            aria-label="Filter by group"
-            value={groupId}
-            onChange={(e) => setFilter('groupId', e.target.value)}
-          >
+          <Select aria-label="Filter by group" value={groupId} onChange={(e) => setFilter('groupId', e.target.value)}>
             <option value="">All groups</option>
-            {groups.map((g) => (
-              <option key={g.id} value={g.id}>
-                {g.name} ({g.code})
-              </option>
+            {groups.filter((g) => !courseId || g.courseId === courseId).map((g) => (
+              <option key={g.id} value={g.id}>{g.name} ({g.code})</option>
             ))}
           </Select>
-
-          <Select
-            aria-label="Filter by confirmation status"
-            value={status}
-            onChange={(e) => setFilter('status', e.target.value)}
-          >
+          <Select aria-label="Filter by status" value={status} onChange={(e) => setFilter('status', e.target.value)}>
             <option value="all">All statuses</option>
-            <option value="confirmed">Confirmed</option>
-            <option value="step_one_verified">Step 1 done</option>
             <option value="pending">Pending</option>
+            <option value="submitted">Submitted</option>
+            <option value="acknowledged">Acknowledged</option>
+            <option value="overdue">Overdue</option>
           </Select>
         </div>
 
         <div className="flex items-center justify-between text-[13px] text-[var(--ink-muted)] tabular-nums">
           <span>Showing {pluralize(filtered.length, 'record')}</span>
-          {(assignmentId || groupId || status !== 'all' || query) ? (
+          {(courseId || assignmentId || groupId || status !== 'all' || query) ? (
             <button
               type="button"
               onClick={() => setSearchParams({}, { replace: true })}
-              className="font-medium text-[var(--amber-text)] hover:underline cursor-pointer"
+              className="cursor-pointer font-medium text-[var(--amber-text)] hover:underline"
             >
               Reset filters
             </button>
           ) : null}
         </div>
 
-        {/* Clean high-readability white data table (zero decorative background behind rows) */}
         {loading ? (
           <CardSkeleton rows={3} />
         ) : error ? (
@@ -221,76 +206,50 @@ export function AdminSubmissionsPage() {
         ) : filtered.length === 0 ? (
           <EmptyState
             icon={<ClipboardCheck className="h-5 w-5" aria-hidden="true" />}
-            title="No matching submission records"
-            description="Try broadening the assignment, group, or status filters above."
+            title="No matching records"
+            description="Adjust the course, assignment, group, or status filters above."
           />
         ) : (
           <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]">
             <div className="overflow-x-auto scroll-subtle">
-              <table className="w-full min-w-[820px] border-collapse text-left text-[13.5px]">
+              <table className="w-full min-w-[880px] border-collapse text-left text-[13.5px]">
                 <thead>
                   <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[12.5px] font-medium text-[var(--ink-muted)]">
                     <th className="px-5 py-3">Student</th>
-                    <th className="px-4 py-3">Group</th>
+                    <th className="px-4 py-3">Course / Group</th>
                     <th className="px-4 py-3">Assignment</th>
                     <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Confirmed at</th>
+                    <th className="px-4 py-3">Acknowledged</th>
                     <th className="px-5 py-3">Note</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[var(--border)]">
                   {filtered.map((row) => (
-                    <tr
-                      key={`${row.assignmentId}-${row.studentId}`}
-                      className="align-top hover:bg-[var(--surface-hover)]"
-                    >
+                    <tr key={`${row.assignmentId}-${row.studentId}`} className="align-top hover:bg-[var(--surface-hover)]">
                       <td className="px-5 py-3.5">
-                        <div className="flex min-w-0 items-start gap-2.5">
+                        <div className="flex items-start gap-2.5">
                           <Avatar name={row.studentName} color={row.avatarColor} size="sm" />
                           <div className="min-w-0">
                             <div className="font-medium text-[var(--ink)]">{row.studentName}</div>
-                            <div className="font-code text-[11.5px] text-[var(--ink-muted)]">
-                              {row.studentCode}
-                            </div>
+                            <div className="font-code text-[11.5px] text-[var(--ink-muted)]">{row.studentCode}</div>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        {row.groupName ? (
-                          <div>
-                            <div className="font-medium text-[var(--ink)]">{row.groupName}</div>
-                            <div className="font-code text-[11.5px] text-[var(--ink-muted)]">
-                              {row.groupCode}
-                            </div>
-                          </div>
-                        ) : (
-                          <span className="text-[13px] text-[var(--ink-subtle)]">Ungrouped</span>
-                        )}
+                        <div className="font-code text-[11.5px] font-semibold text-[var(--amber-text)]">{row.courseCode}</div>
+                        <div className="text-[13px] text-[var(--ink)]">{row.groupName ?? 'Ungrouped'}</div>
                       </td>
-                      <td className="max-w-[230px] px-4 py-3.5 text-[var(--ink)]">
-                        {row.assignmentTitle}
+                      <td className="max-w-[220px] px-4 py-3.5">
+                        <div className="text-[var(--ink)]">{row.assignmentTitle}</div>
+                        <div className="mt-1"><SubmissionTypeBadge type={row.submissionType} /></div>
                       </td>
                       <td className="whitespace-nowrap px-4 py-3.5">
-                        {row.status === 'confirmed' ? (
-                          <Badge tone="confirmed">
-                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                            Confirmed
-                          </Badge>
-                        ) : row.status === 'step_one_verified' ? (
-                          <Badge tone="step1">
-                            <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                            Step 1 done
-                          </Badge>
-                        ) : (
-                          <Badge tone="pending">Pending</Badge>
-                        )}
+                        <SubmissionStatusBadge status={row.status} isOverdue={row.isOverdue} isLate={row.isLate} />
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3.5 text-[12.5px] text-[var(--ink-muted)] tabular-nums">
-                        {row.confirmedAt ? formatDateTime(row.confirmedAt) : '—'}
+                      <td className="whitespace-nowrap px-4 py-3.5 text-[12px] text-[var(--ink-muted)] tabular-nums">
+                        {row.acknowledgedAt ? `${row.acknowledgedByName} · ${formatDateTime(row.acknowledgedAt)}` : '—'}
                       </td>
-                      <td className="max-w-[220px] px-5 py-3.5 text-[12.5px] text-[var(--ink-muted)]">
-                        {row.note ? row.note : '—'}
-                      </td>
+                      <td className="max-w-[200px] px-5 py-3.5 text-[12.5px] text-[var(--ink-muted)]">{row.note || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
