@@ -1,5 +1,6 @@
 /**
- * Typed HTTP API client with Bearer JWT attachment, structured error parsing, and 401 session hook.
+ * Typed HTTP API client with Bearer JWT attachment, structured error parsing,
+ * ETag conditional polling support, and centralized 401 session expiry handling.
  */
 const API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '/api';
 
@@ -25,10 +26,14 @@ export function configureApiAuth(getToken: () => string | null, onUnauthorized: 
   onUnauthorizedFn = onUnauthorized;
 }
 
-export async function apiRequest<T>(
-  path: string,
-  options: RequestInit & { bodyJson?: unknown } = {}
-): Promise<T> {
+export interface ApiMetaResult<T> {
+  status: number;
+  notModified: boolean;
+  etag: string | null;
+  data: T | null;
+}
+
+async function rawFetch(path: string, options: RequestInit & { bodyJson?: unknown } = {}): Promise<Response> {
   const { bodyJson, headers, ...rest } = options;
   const token = getTokenFn();
 
@@ -40,15 +45,67 @@ export async function apiRequest<T>(
     requestHeaders.set('Authorization', `Bearer ${token}`);
   }
 
-  let response: Response;
   try {
-    response = await fetch(`${API_BASE}${path}`, {
+    return await fetch(`${API_BASE}${path}`, {
       ...rest,
       headers: requestHeaders,
       body: bodyJson !== undefined ? JSON.stringify(bodyJson) : rest.body,
     });
   } catch {
-    throw new ApiError(0, 'Could not reach the server. Check that the backend API is running.', 'NETWORK_ERROR');
+    throw new ApiError(0, 'Could not reach the server. Check your connection and try again.', 'NETWORK_ERROR');
+  }
+}
+
+function handleErrorResponse(path: string, response: Response, data: Record<string, unknown> | null): never {
+  const errObj = (data?.error as { message?: string; code?: string; details?: Record<string, string[]> }) ?? {};
+  if (response.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
+    onUnauthorizedFn();
+  }
+  throw new ApiError(
+    response.status,
+    errObj.message || `Request failed (${response.status}).`,
+    errObj.code || 'API_ERROR',
+    errObj.details
+  );
+}
+
+export async function apiRequest<T>(
+  path: string,
+  options: RequestInit & { bodyJson?: unknown } = {}
+): Promise<T> {
+  const response = await rawFetch(path, options);
+  const text = await response.text();
+  let data: Record<string, unknown> | null = null;
+  if (text) {
+    try {
+      data = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      data = null;
+    }
+  }
+  if (!response.ok) {
+    handleErrorResponse(path, response, data);
+  }
+  return (data ?? {}) as T;
+}
+
+/** Conditional GET helper returning 304 Not Modified cleanly when ETag matches. */
+export async function apiPollWithEtag<T>(
+  path: string,
+  etag: string | null,
+  signal?: AbortSignal
+): Promise<ApiMetaResult<T>> {
+  const headers: Record<string, string> = {};
+  if (etag) headers['If-None-Match'] = etag;
+
+  const response = await rawFetch(path, { headers, signal });
+  if (response.status === 304) {
+    return {
+      status: 304,
+      notModified: true,
+      etag: response.headers.get('ETag') ?? etag,
+      data: null,
+    };
   }
 
   const text = await response.text();
@@ -60,19 +117,14 @@ export async function apiRequest<T>(
       data = null;
     }
   }
-
   if (!response.ok) {
-    const errObj = (data?.error as { message?: string; code?: string; details?: Record<string, string[]> }) ?? {};
-    if (response.status === 401 && path !== '/auth/login' && path !== '/auth/register') {
-      onUnauthorizedFn();
-    }
-    throw new ApiError(
-      response.status,
-      errObj.message || `Request failed (${response.status}).`,
-      errObj.code || 'API_ERROR',
-      errObj.details
-    );
+    handleErrorResponse(path, response, data);
   }
 
-  return (data ?? {}) as T;
+  return {
+    status: response.status,
+    notModified: false,
+    etag: response.headers.get('ETag'),
+    data: (data ?? {}) as T,
+  };
 }

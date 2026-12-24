@@ -10,6 +10,38 @@ export default defineConfig({
       '@': path.resolve(__dirname, './src'),
     },
   },
+  build: {
+    // Isolate heavy vendors so the entry chunk stays lightweight for first paint.
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return;
+          if (id.includes('recharts') || id.includes('d3-')) return 'vendor-charts';
+          if (id.includes('/motion/') || id.includes('framer-motion') || id.includes('@animate-ui')) {
+            return 'vendor-motion';
+          }
+          if (
+            id.includes('/react/') ||
+            id.includes('/react-dom/') ||
+            id.includes('react-router') ||
+            id.includes('scheduler')
+          ) {
+            return 'vendor-react';
+          }
+          if (
+            id.includes('radix-ui') ||
+            id.includes('@radix-ui') ||
+            id.includes('lucide-react') ||
+            id.includes('sonner') ||
+            id.includes('@number-flow') ||
+            id.includes('zustand')
+          ) {
+            return 'vendor-ui';
+          }
+        },
+      },
+    },
+  },
   server: {
     port: 5174,
     proxy: {
