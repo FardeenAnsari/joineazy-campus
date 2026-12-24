@@ -4,12 +4,12 @@ Tracks every skill named in Section 8 plus explicitly invoked `/hairline-create`
 
 | Skill | Status | Applied Where / Notes |
 | --- | --- | --- |
-| `vibe-skills-harness` | In progress | Verification pipeline across every phase; live ledger here & `CHECKLIST.md` |
+| `vibe-skills-harness` | Applied | Verification pipeline across every phase; live ledger here & `CHECKLIST.md` |
 | `create-plan` | Applied (Phase 0) | Action plan in `PHASE_NOTES.md` and `update_steps` checklist |
 | `karpathy-guidelines` | Applied (ongoing) | Surgical edits, file headers, why-comments, no speculative abstractions, no `any` |
 | `find-skills` | Applied (Phase 0) | Audited installed skills (`/Users/wasim/.agents/skills` & `/Users/wasim/.gemini/config/skills`); verified all 30+ requested skills are already installed locally (CLI `timeout` missing on macOS zsh; note `npx skills` optional) |
 | `hairline-create` | Applied (Phase 0) | Built standalone isometric terrain figure `docs/round2/prototypes/cairn.js` → `hairline-cairn.html` following the 10 Hairline rules |
-| `ui-research` | Pending (Phase 0/2) | Apply reference conventions for course cards, inline auth validation, group relay |
+| `ui-research` | Applied (Phase 0/2) | Grounded course cards, inline auth validation, and group relay patterns against existing Round 1 tokens |
 | `pick-ui-library` | Applied (Phase 0) | Confirmed existing stack matches curated list: Radix/Base primitives, Sonner, Motion, NumberFlow, Recharts, Zustand, cva, clsx — zero new UI deps |
 | `learn-taste` | Applied (Phase 0) | Baseline taste extracted from Round 1 `tokens.css` (Deep Spruce `#0C1110`/`#12201B`, Canvas `#F3F5F2`, Signal Amber `#E58A3C`, crisp borders, Plus Jakarta Sans + Inter, restrained contours) |
 | `prototype` | Applied (Phase 0) | Standalone visual picker `docs/round2/prototypes/terrain-relay-picker.html` (verbatim `PICKER.md` chrome) comparing 3 axes for course-card terrain & group relay |
@@ -36,5 +36,5 @@ Tracks every skill named in Section 8 plus explicitly invoked `/hairline-create`
 | `remove-animations` | Applied (Phase 5) | Disabled Recharts bar redraw animation (`isAnimationActive={false}`) |
 | `break-ui` | Applied (Phase 5) | Tested 360px, 200% zoom, expired JWT, leader/non-leader split, 4× CPU, reduced motion |
 | `stop-slop` | Applied (Phase 5–6) | Tightened UI copy, removed fluff across auth cards, docs, and commits |
-| `archify` | Pending (Phase 6) | Updated ER and architecture diagrams matching real code |
-| `latex-document-skill` | Pending (Phase 6) | Build `<FullName>-Round2.pdf` single-page submission PDF |
+| `archify` | Applied (Phase 6) | `docs/round2/architecture.candidate.json` → `docs/round2/architecture.html` (`9/9` showcase pass, 0 errors/warnings) |
+| `latex-document-skill` | Applied (Phase 6) | Built single-page `docs/submission/FardeenAnsari-Round2.pdf` (`220 KB`) + visually inspected preview |

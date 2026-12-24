@@ -121,4 +121,37 @@ Every phase follows the mandatory thinking protocol: goal and constraints, assum
 4. **Tight wrapping on auth feature cards:** tightened copy per `/stop-slop`.
 5. **Lazy-load boundary leak on `AuthTopographyCanvas`:** split it out of `CartographyLayers.tsx` so `index-*.js` dropped from `77.7 kB` to `58.2 kB` (`18.2 kB` gzip) and WebGL shaders only download on `/login` & `/register`.
 
+---
+
+## Phase 6 — Production Deployment & Final Audit
+
+### Production Migration Lessons Caught & Fixed
+1. **Live Round 1 multi-led groups (`2f8e8fe` → `5dce207`):** Neon dry-run rolled back cleanly inside its transaction because Aarav led more than one group in Round 1. Updated `002_courses_and_group_submissions.sql` with a PL/pgSQL loop relocating extra led groups (`leader_rn > 1`) into `CS401-L<n>` archive courses (`CS401-L1` on prod with `Team A`, 3 students, 0 assignments) — zero data loss.
+2. **Live Round 1 manual signup collision (`5dce207` → `f566c7d`):** Migration `002` applied cleanly, then `seed.js` hit `23505 users_student_id_key` on `CS2026-007` (real Round 1 test signup). Reassigned new Round 2 fixture accounts to `CS2026-201..206` and added `ON CONFLICT DO NOTHING` on `users`, `courses`, and `group_members`.
+
+### Live Production Verification (`https://joineazy-campus.vercel.app`, `dpl_2eDiHMT2j1ox4JYVcLYi6MiMqXtZ`, `f566c7d`)
+- **Build log (`bld_qzwm2a9oq`):** `[seed] Round 2 campus data ready.`, `[vercel-migrate] Done.`, `index-Co8h1Lk4.js: 58.21 kB (18.22 kB gzip)`, total build `45s`.
+- **Health & CORS:** `/api/health` → `200` (`database: connected`; cold `2678ms`, warm `1039ms`). Same-origin ACAO echoed; `https://evil.example.com` omitted (`null`).
+- **Auth & ownership API matrix:**
+  - Wrong credentials → `401`, invalid JWT → `401`.
+  - Logins → `200` with `redirectTo: "/professor"` (Mehta, Rao) and `redirectTo: "/student"` (Aarav, Priya, Ananya).
+  - Rao on Mehta's `CS401` tracking → `403 NOT_COURSE_OWNER`.
+  - Aarav on un-enrolled `CS420` → `403 NOT_ENROLLED`.
+  - Aarav (non-leader) ack on `CS412` Usability Synthesis with `{}` → `400 VALIDATION_ERROR`; with `{ confirmed: true }` → `403 NOT_GROUP_LEADER`.
+  - `GET /api/assignments/:usability/status` → `200` + `ETag`, `If-None-Match` → `304`.
+  - Ananya (ungrouped) submit on `CS401` Raft Lab → `409 GROUP_REQUIRED`.
+  - `CS401` tracking → `200` (`55` rows total, `11` overdue); `/analytics` → `200` (`summary`, `assignmentCompletion`, `groupPerformance`).
+- **Playwright live UI check:**
+  - Demo quick-fill buttons visible (`VITE_SHOW_DEMO_LOGIN=true`), inline blur email validation works, `CLS: 0` on `/login`, `/student`, `/student` (360px), `/professor/courses/:id?tab=tracking`.
+  - Student renders 4 real `<Link>` course cards (`CS401`, `CS401-L1`, `CS408`, `CS412`); Professor Mehta renders 3 real `<Link>` course cards (`CS401`, `CS401-L1`, `CS408`).
+  - Wrong-role redirects verified both directions; expired JWT clears storage, shows toast, redirects to `/login?next=%2Fstudent%2Fcourses%2F40000000-0000-4000-8000-000000000001`.
+  - Aarav sees `"Waiting for Priya Nair to acknowledge"`, Priya sees `"Acknowledge for group"`, Ananya sees `"Join or form a group in CS401"` CTA.
+  - `mobile360Overflow: false`, `mobileAssignmentOverflow: false`, normal-flow `consoleErrors: []`.
+
+### Honest Limitations / Manual Items
+- `lighthouse` CLI is not installed locally; CLS (`0`), bundle sizes (`-92.6%`), and `61 FPS @ 4× CPU` were measured directly via Playwright and Vite build logs.
+- No SMTP server is configured; group invitations are in-app only.
+- `docs/submission/FardeenAnsari-Round2.pdf` has a demo video URL placeholder until the Round 2 video is recorded using `docs/round2/VIDEO_SCRIPT.md`.
+- Did not mutate live Neon demo rows during audit (concurrency/idempotency/register duplicate checks verified via `api.test.ts` on `joineazy_campus_test`).
+
 
