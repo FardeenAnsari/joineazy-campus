@@ -1,20 +1,11 @@
 /**
- * Student group management workspace.
- * Supports creating groups, viewing/accepting/declining pending invitations,
- * searching peers, inviting by email or student ID (pending invite or instant add),
- * and leader-controlled member removal.
+ * Course-scoped groups overview page (/student/groups).
+ * Shows memberships and pending invitations grouped across all enrolled courses,
+ * enforces one active group per course, and scopes classmate search to each group's course.
  */
 import * as React from 'react';
-import {
-  Check,
-  Copy,
-  LogOut,
-  Mail,
-  Plus,
-  Trash2,
-  UserPlus,
-  Users,
-} from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, Copy, Crown, LogOut, Mail, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest, ApiError } from '@/lib/api';
 import { DarkPanelContours, WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
@@ -28,42 +19,67 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Field, Input, Textarea } from '@/components/ui/input';
+import { Field, Input, Select, Textarea } from '@/components/ui/input';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/states';
 import { pluralize } from '@/lib/format';
 import { useAuthStore } from '@/store/authStore';
-import type { Group, StudentSearchResult } from '@/types';
+import type { Group, StudentCourseCard, StudentSearchResult } from '@/types';
 
 export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: number) => void }) {
   const user = useAuthStore((s) => s.user);
   const [groups, setGroups] = React.useState<Group[]>([]);
+  const [courses, setCourses] = React.useState<StudentCourseCard[]>([]);
+  const [dirByCourse, setDirByCourse] = React.useState<Record<string, StudentSearchResult[]>>({});
   const [loading, setLoading] = React.useState(true);
   const [error, setError] = React.useState('');
 
-  // Create group dialog state
   const [createOpen, setCreateOpen] = React.useState(false);
+  const [selectedCourseId, setSelectedCourseId] = React.useState('');
   const [newName, setNewName] = React.useState('');
   const [newDesc, setNewDesc] = React.useState('');
   const [creating, setCreating] = React.useState(false);
 
-  // Per-group invite inputs
   const [inviteInputs, setInviteInputs] = React.useState<Record<string, string>>({});
   const [inviteModes, setInviteModes] = React.useState<Record<string, 'invite' | 'instant'>>({});
   const [inviteBusy, setInviteBusy] = React.useState<Record<string, boolean>>({});
-  const [directory, setDirectory] = React.useState<StudentSearchResult[]>([]);
   const [copiedCode, setCopiedCode] = React.useState<string | null>(null);
+  const [removeTarget, setRemoveTarget] = React.useState<{
+    groupId: string;
+    userId: string;
+    name: string;
+    isSelf: boolean;
+  } | null>(null);
+  const [removing, setRemoving] = React.useState(false);
 
-  const loadGroups = React.useCallback(async () => {
+  const load = React.useCallback(async () => {
     setLoading(true);
     setError('');
     try {
-      const [gRes, sRes] = await Promise.all([
+      const [gRes, cRes] = await Promise.all([
         apiRequest<{ groups: Group[] }>('/groups'),
-        apiRequest<{ students: StudentSearchResult[] }>('/students/search?q='),
+        apiRequest<{ courses: StudentCourseCard[] }>('/courses'),
       ]);
       setGroups(gRes.groups);
-      setDirectory(sRes.students);
+      setCourses(cRes.courses);
       onInvitesChanged?.(gRes.groups.filter((g) => g.myStatus === 'invited').length);
+
+      const available = cRes.courses.filter((c) => !c.myGroup);
+      setSelectedCourseId((prev) => prev || available[0]?.id || cRes.courses[0]?.id || '');
+
+      const courseIds = Array.from(new Set(gRes.groups.map((g) => g.courseId)));
+      const dirs = await Promise.all(
+        courseIds.map(async (cid) => {
+          try {
+            const res = await apiRequest<{ students: StudentSearchResult[] }>(
+              `/courses/${cid}/students?q=`
+            );
+            return [cid, res.students] as const;
+          } catch {
+            return [cid, []] as const;
+          }
+        })
+      );
+      setDirByCourse(Object.fromEntries(dirs));
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'Unable to load groups.');
     } finally {
@@ -72,22 +88,25 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
   }, [onInvitesChanged]);
 
   React.useEffect(() => {
-    loadGroups();
-  }, [loadGroups]);
+    load();
+  }, [load]);
 
-  async function handleCreateGroup(e: React.FormEvent) {
+  const ungroupedCourses = courses.filter((c) => !c.myGroup);
+
+  async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
+    if (!selectedCourseId) return;
     setCreating(true);
     try {
-      await apiRequest('/groups', {
+      await apiRequest(`/courses/${selectedCourseId}/groups`, {
         method: 'POST',
         bodyJson: { name: newName.trim(), description: newDesc.trim() },
       });
-      toast.success('Group created');
+      toast.success('Course group created');
       setNewName('');
       setNewDesc('');
       setCreateOpen(false);
-      await loadGroups();
+      await load();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not create group.');
     } finally {
@@ -102,7 +121,7 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
         bodyJson: { decision },
       });
       toast.success(decision === 'accept' ? 'Joined group' : 'Invitation declined');
-      await loadGroups();
+      await load();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not update invitation.');
     }
@@ -111,7 +130,7 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
   async function handleInvite(groupId: string) {
     const identifier = (inviteInputs[groupId] ?? '').trim();
     if (!identifier) {
-      toast.error('Enter a student email or student ID.');
+      toast.error('Enter an enrolled student email or ID.');
       return;
     }
     const mode = inviteModes[groupId] ?? 'invite';
@@ -119,10 +138,7 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
     try {
       const res = await apiRequest<{ action: string; member: { fullName: string } }>(
         `/groups/${groupId}/members`,
-        {
-          method: 'POST',
-          bodyJson: { identifier, mode },
-        }
+        { method: 'POST', bodyJson: { identifier, mode } }
       );
       toast.success(
         res.action === 'invited'
@@ -130,21 +146,31 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
           : `${res.member.fullName} added to the group`
       );
       setInviteInputs((prev) => ({ ...prev, [groupId]: '' }));
-      await loadGroups();
+      await load();
     } catch (err) {
-      toast.error(err instanceof ApiError ? err.message : 'Could not add member.');
+      toast.error(err instanceof ApiError ? err.message : 'Could not add classmate.');
     } finally {
       setInviteBusy((prev) => ({ ...prev, [groupId]: false }));
     }
   }
 
-  async function handleRemoveMember(groupId: string, userId: string, isSelf: boolean) {
+  async function confirmRemove() {
+    if (!removeTarget) return;
+    setRemoving(true);
     try {
-      await apiRequest(`/groups/${groupId}/members/${userId}`, { method: 'DELETE' });
-      toast.success(isSelf ? 'Left group' : 'Member removed');
-      await loadGroups();
+      const res = await apiRequest<{ groupDeleted?: boolean; newLeaderName?: string }>(
+        `/groups/${removeTarget.groupId}/members/${removeTarget.userId}`,
+        { method: 'DELETE' }
+      );
+      if (res.groupDeleted) toast.success('Left and removed empty group');
+      else if (res.newLeaderName) toast.success(`Left group · ${res.newLeaderName} is now leader`);
+      else toast.success(removeTarget.isSelf ? 'Left group' : 'Member removed');
+      setRemoveTarget(null);
+      await load();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not remove member.');
+    } finally {
+      setRemoving(false);
     }
   }
 
@@ -153,7 +179,7 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
       await navigator.clipboard.writeText(code);
       setCopiedCode(code);
       toast.success(`Copied ${code}`);
-      window.setTimeout(() => setCopiedCode(null), 1600);
+      window.setTimeout(() => setCopiedCode(null), 1500);
     } catch {
       toast.error('Copy failed.');
     }
@@ -163,22 +189,24 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
   const activeGroups = groups.filter((g) => g.myStatus === 'active');
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 page-unfold">
       <header className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-7 sm:px-8">
         <WorkspaceHeaderContours />
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <h1 className="font-display text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] sm:text-[34px]">
-              Groups
+              Course groups
             </h1>
             <p className="mt-1.5 max-w-xl text-[14.5px] text-[var(--ink-muted)]">
-              Form your project studio and invite teammates using their campus email or student ID.
+              Groups are scoped to one course. You may join one active group per course.
             </p>
           </div>
-          <Button variant="primary" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" />
-            New group
-          </Button>
+          {ungroupedCourses.length > 0 ? (
+            <Button variant="primary" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              New course group
+            </Button>
+          ) : null}
         </div>
       </header>
 
@@ -186,13 +214,12 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
         {loading ? (
           <CardSkeleton rows={2} />
         ) : error ? (
-          <ErrorState message={error} onRetry={loadGroups} />
+          <ErrorState message={error} onRetry={load} />
         ) : (
           <>
-            {/* Pending invitations band */}
             {pendingInvites.length > 0 ? (
-              <section aria-label="Pending group invitations" className="space-y-3">
-                <h2 className="font-display text-[20px] font-semibold tracking-[-0.02em] text-[var(--ink)]">
+              <section aria-label="Pending invitations" className="space-y-3">
+                <h2 className="font-display text-[20px] font-semibold text-[var(--ink)]">
                   Pending invitations
                 </h2>
                 {pendingInvites.map((invite) => (
@@ -202,16 +229,16 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                   >
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <Mail className="h-4 w-4 shrink-0 text-[var(--amber-text)]" aria-hidden="true" />
+                        <Mail className="h-4 w-4 text-[var(--amber-text)]" aria-hidden="true" />
+                        <span className="font-code text-[12px] font-semibold text-[var(--amber-text)]">
+                          {invite.courseCode}
+                        </span>
                         <span className="font-display text-[17px] font-semibold text-[var(--ink)]">
                           {invite.name}
                         </span>
-                        <span className="font-code text-[12px] text-[var(--ink-muted)]">{invite.code}</span>
                       </div>
-                      {invite.description ? (
-                        <p className="mt-1 text-[13.5px] text-[var(--ink-muted)]">{invite.description}</p>
-                      ) : null}
-                      <p className="mt-1 text-[12.5px] text-[var(--ink-muted)]">
+                      <p className="mt-1 text-[13px] text-[var(--ink-muted)]">
+                        {invite.courseTitle} · Led by {invite.leaderName} ·{' '}
                         {pluralize(invite.activeMemberCount, 'active member')}
                       </p>
                     </div>
@@ -221,7 +248,7 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                       </Button>
                       <Button variant="primary" size="sm" onClick={() => handleRespond(invite.id, 'accept')}>
                         <Check className="h-4 w-4" aria-hidden="true" />
-                        Accept invite
+                        Accept
                       </Button>
                     </div>
                   </div>
@@ -229,34 +256,39 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
               </section>
             ) : null}
 
-            {/* Active groups */}
             {activeGroups.length === 0 ? (
               <EmptyState
                 icon={<Users className="h-5 w-5" aria-hidden="true" />}
-                title="You are not in a group yet"
-                description="Create a new project group to invite teammates by email or student ID, or accept an invitation sent by a classmate."
+                title="No active groups yet"
+                description="Create a group inside one of your enrolled courses or accept an invite from a classmate."
                 action={
-                  <Button variant="primary" onClick={() => setCreateOpen(true)}>
-                    <Plus className="h-4 w-4" aria-hidden="true" />
-                    Create your first group
-                  </Button>
+                  ungroupedCourses.length > 0 ? (
+                    <Button variant="primary" onClick={() => setCreateOpen(true)}>
+                      <Plus className="h-4 w-4" aria-hidden="true" />
+                      Create group
+                    </Button>
+                  ) : null
                 }
               />
             ) : (
               <div className="space-y-6">
                 {activeGroups.map((group) => {
                   const isLeader = group.myRole === 'leader';
-                  const existingMemberIds = new Set(group.members.map((m) => m.id));
-                  const query = (inviteInputs[group.id] ?? '').trim().toLowerCase();
-                  const suggestions = query.length > 0
-                    ? directory.filter(
-                        (s) =>
-                          !existingMemberIds.has(s.id) &&
-                          (s.fullName.toLowerCase().includes(query) ||
-                            s.email.toLowerCase().includes(query) ||
-                            s.studentId.toLowerCase().includes(query))
-                      ).slice(0, 4)
-                    : [];
+                  const dir = dirByCourse[group.courseId] ?? [];
+                  const existingIds = new Set(group.members.map((m) => m.id));
+                  const q = (inviteInputs[group.id] ?? '').trim().toLowerCase();
+                  const suggestions =
+                    q.length > 0
+                      ? dir
+                          .filter(
+                            (s) =>
+                              !existingIds.has(s.id) &&
+                              (s.fullName.toLowerCase().includes(q) ||
+                                s.email.toLowerCase().includes(q) ||
+                                s.studentId.toLowerCase().includes(q))
+                          )
+                          .slice(0, 4)
+                      : [];
                   const mode = inviteModes[group.id] ?? 'invite';
 
                   return (
@@ -264,20 +296,24 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                       key={group.id}
                       className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]"
                     >
-                      {/* Selective Dark Spruce feature header per group */}
-                      <div className="relative overflow-hidden bg-[var(--spruce-900)] p-5 text-[var(--ink-on-dark)] sm:p-6">
+                      <div className="relative overflow-hidden bg-[var(--spruce-900)] p-5 text-[var(--ink-on-dark)]">
                         <DarkPanelContours />
-                        <div className="relative z-10 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                        <div className="relative z-10 flex flex-wrap items-start justify-between gap-3">
                           <div className="min-w-0">
-                            <div className="flex flex-wrap items-center gap-2.5">
-                              <h2 className="font-display text-[22px] font-semibold tracking-[-0.02em] text-[var(--ink-on-dark)]">
+                            <Link
+                              to={`/student/courses/${group.courseId}`}
+                              className="font-code text-[12px] font-semibold text-[var(--amber)] hover:underline"
+                            >
+                              {group.courseCode} · {group.courseTitle}
+                            </Link>
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                              <h2 className="font-display text-[21px] font-semibold text-[var(--ink-on-dark)]">
                                 {group.name}
                               </h2>
                               <button
                                 type="button"
                                 onClick={() => copyCode(group.code)}
-                                title="Copy group code"
-                                className="press-scale inline-flex items-center gap-1.5 rounded-[var(--radius-sm)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-850)] px-2 py-0.5 font-code text-[12px] text-[var(--ink-on-dark-muted)] hover:text-[var(--ink-on-dark)] cursor-pointer"
+                                className="press-scale inline-flex min-h-[28px] cursor-pointer items-center gap-1 rounded-[var(--radius-sm)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-850)] px-2 font-code text-[12px] text-[var(--ink-on-dark-muted)]"
                               >
                                 {group.code}
                                 {copiedCode === group.code ? (
@@ -287,62 +323,55 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                                 )}
                               </button>
                             </div>
-                            {group.description ? (
-                              <p className="mt-1.5 max-w-2xl text-[14px] text-[var(--ink-on-dark-muted)]">
-                                {group.description}
-                              </p>
-                            ) : null}
                           </div>
-
-                          <div className="flex shrink-0 items-center gap-2">
-                            <Badge tone="confirmedDark">{group.activeMemberCount} active</Badge>
-                            {group.invitedMemberCount > 0 ? (
-                              <Badge tone="amberDark">{group.invitedMemberCount} invited</Badge>
-                            ) : null}
-                          </div>
+                          <Badge tone="confirmedDark">{group.activeMemberCount} active</Badge>
                         </div>
                       </div>
 
-                      {/* Member roster (clean white surface, no background noise behind table) */}
                       <div className="overflow-x-auto">
-                        <table className="w-full border-collapse text-left text-[13.5px]">
+                        <table className="w-full min-w-[540px] border-collapse text-left text-[13.5px]">
                           <thead>
                             <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[12.5px] font-medium text-[var(--ink-muted)]">
                               <th className="px-5 py-2.5">Member</th>
-                              <th className="px-5 py-2.5">Student ID</th>
-                              <th className="px-5 py-2.5">Role</th>
-                              <th className="px-5 py-2.5">Status</th>
+                              <th className="px-4 py-2.5">Student ID</th>
+                              <th className="px-4 py-2.5">Role</th>
+                              <th className="px-4 py-2.5">Status</th>
                               <th className="px-5 py-2.5 text-right">Action</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[var(--border)]">
-                            {group.members.map((member) => {
-                              const isSelf = member.id === user?.id;
+                            {group.members.map((m) => {
+                              const isSelf = m.id === user?.id;
                               const canRemove = isSelf || isLeader;
                               return (
-                                <tr key={member.id} className="hover:bg-[var(--surface-hover)]">
+                                <tr key={m.id}>
                                   <td className="px-5 py-3">
-                                    <div className="flex min-w-0 items-center gap-3">
-                                      <Avatar name={member.fullName} color={member.avatarColor} size="sm" />
+                                    <div className="flex items-center gap-2.5">
+                                      <Avatar name={m.fullName} color={m.avatarColor} size="sm" />
                                       <div className="min-w-0">
-                                        <div className="font-medium text-[var(--ink)]">{member.fullName}</div>
-                                        <div className="break-all text-[12.5px] text-[var(--ink-muted)]">
-                                          {member.email}
-                                        </div>
+                                        <div className="truncate font-medium text-[var(--ink)]">{m.fullName}</div>
+                                        <div className="truncate text-[12px] text-[var(--ink-muted)]">{m.email}</div>
                                       </div>
                                     </div>
                                   </td>
-                                  <td className="whitespace-nowrap px-5 py-3 font-code text-[12.5px] text-[var(--ink-muted)]">
-                                    {member.studentId ?? 'N/A'}
+                                  <td className="whitespace-nowrap px-4 py-3 font-code text-[12px] text-[var(--ink-muted)]">
+                                    {m.studentId ?? 'N/A'}
                                   </td>
-                                  <td className="whitespace-nowrap px-5 py-3">
-                                    <Badge tone={member.memberRole === 'leader' ? 'teal' : 'neutral'}>
-                                      {member.memberRole === 'leader' ? 'Leader' : 'Member'}
+                                  <td className="whitespace-nowrap px-4 py-3">
+                                    <Badge tone={m.memberRole === 'leader' ? 'teal' : 'neutral'}>
+                                      {m.memberRole === 'leader' ? (
+                                        <>
+                                          <Crown className="h-3 w-3" aria-hidden="true" />
+                                          Leader
+                                        </>
+                                      ) : (
+                                        'Member'
+                                      )}
                                     </Badge>
                                   </td>
-                                  <td className="whitespace-nowrap px-5 py-3">
-                                    <Badge tone={member.status === 'active' ? 'confirmed' : 'step1'}>
-                                      {member.status === 'active' ? 'Active' : 'Invited'}
+                                  <td className="whitespace-nowrap px-4 py-3">
+                                    <Badge tone={m.status === 'active' ? 'confirmed' : 'step1'}>
+                                      {m.status === 'active' ? 'Active' : 'Invited'}
                                     </Badge>
                                   </td>
                                   <td className="whitespace-nowrap px-5 py-3 text-right">
@@ -350,8 +379,14 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                                       <Button
                                         variant="ghost"
                                         size="sm"
-                                        onClick={() => handleRemoveMember(group.id, member.id, isSelf)}
-                                        aria-label={isSelf ? 'Leave group' : `Remove ${member.fullName}`}
+                                        onClick={() =>
+                                          setRemoveTarget({
+                                            groupId: group.id,
+                                            userId: m.id,
+                                            name: m.fullName,
+                                            isSelf,
+                                          })
+                                        }
                                       >
                                         {isSelf ? (
                                           <>
@@ -366,7 +401,7 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                                         )}
                                       </Button>
                                     ) : (
-                                      <span className="text-[12.5px] text-[var(--ink-subtle)]">Leader only</span>
+                                      <span className="text-[12px] text-[var(--ink-subtle)]">Leader only</span>
                                     )}
                                   </td>
                                 </tr>
@@ -376,42 +411,33 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                         </table>
                       </div>
 
-                      {/* Invite / add member controls */}
                       <div className="border-t border-[var(--border)] bg-[var(--canvas)] px-5 py-4">
                         <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
                           <div className="relative min-w-0 flex-1">
                             <Input
-                              aria-label={`Invite student to ${group.name}`}
-                              placeholder="Enter student email or ID (e.g. CS2026-006)"
+                              aria-label={`Invite classmate enrolled in ${group.courseCode}`}
+                              placeholder={`Invite ${group.courseCode} classmate by email or ID...`}
                               value={inviteInputs[group.id] ?? ''}
                               onChange={(e) =>
-                                setInviteInputs((prev) => ({ ...prev, [group.id]: e.target.value }))
+                                setInviteInputs((p) => ({ ...p, [group.id]: e.target.value }))
                               }
-                              onKeyDown={(e) => {
-                                if (e.key === 'Enter') {
-                                  e.preventDefault();
-                                  handleInvite(group.id);
-                                }
-                              }}
-                              className="h-9"
                             />
                             {suggestions.length > 0 ? (
-                              <ul
-                                role="listbox"
-                                className="mt-1.5 divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]"
-                              >
+                              <ul className="mt-1.5 divide-y divide-[var(--border)] rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)]">
                                 {suggestions.map((s) => (
                                   <li key={s.id}>
                                     <button
                                       type="button"
                                       onClick={() =>
-                                        setInviteInputs((prev) => ({ ...prev, [group.id]: s.studentId }))
+                                        setInviteInputs((p) => ({ ...p, [group.id]: s.studentId }))
                                       }
-                                      className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[13px] hover:bg-[var(--surface-hover)] cursor-pointer"
+                                      className="flex min-h-[44px] w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-[13px] hover:bg-[var(--surface-hover)]"
                                     >
-                                      <span className="min-w-0 truncate font-medium text-[var(--ink)]">
-                                        {s.fullName}{' '}
-                                        <span className="font-normal text-[var(--ink-muted)]">({s.email})</span>
+                                      <span className="truncate">
+                                        <span className="font-medium text-[var(--ink)]">{s.fullName}</span>{' '}
+                                        <span className="text-[var(--ink-muted)]">
+                                          {s.groupName ? `(in ${s.groupName})` : '(available)'}
+                                        </span>
                                       </span>
                                       <span className="shrink-0 font-code text-[12px] text-[var(--amber-text)]">
                                         {s.studentId}
@@ -424,26 +450,22 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                           </div>
 
                           <div className="flex shrink-0 flex-wrap items-center gap-2">
-                            <div
-                              role="group"
-                              aria-label="Member add mode"
-                              className="flex rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-0.5"
-                            >
+                            <div className="flex rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-0.5">
                               <button
                                 type="button"
                                 onClick={() => setInviteModes((p) => ({ ...p, [group.id]: 'invite' }))}
-                                className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-[12.5px] font-medium cursor-pointer ${
+                                className={`min-h-[34px] cursor-pointer rounded-[var(--radius-sm)] px-3 text-[12.5px] font-medium ${
                                   mode === 'invite'
                                     ? 'bg-[var(--spruce-900)] text-[var(--ink-on-dark)]'
                                     : 'text-[var(--ink-muted)]'
                                 }`}
                               >
-                                Send invite
+                                Invite
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setInviteModes((p) => ({ ...p, [group.id]: 'instant' }))}
-                                className={`rounded-[var(--radius-sm)] px-2.5 py-1 text-[12.5px] font-medium cursor-pointer ${
+                                className={`min-h-[34px] cursor-pointer rounded-[var(--radius-sm)] px-3 text-[12.5px] font-medium ${
                                   mode === 'instant'
                                     ? 'bg-[var(--spruce-900)] text-[var(--ink-on-dark)]'
                                     : 'text-[var(--ink-muted)]'
@@ -452,16 +474,14 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                                 Add directly
                               </button>
                             </div>
-
                             <Button
                               variant="amber"
-                              size="sm"
                               loading={Boolean(inviteBusy[group.id])}
                               onClick={() => handleInvite(group.id)}
-                              className="h-9"
+                              className="min-h-[40px]"
                             >
                               <UserPlus className="h-4 w-4" aria-hidden="true" />
-                              {mode === 'invite' ? 'Invite' : 'Add member'}
+                              {mode === 'invite' ? 'Send invite' : 'Add'}
                             </Button>
                           </div>
                         </div>
@@ -475,19 +495,32 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
         )}
       </div>
 
-      {/* Create group dialog */}
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Create a project group</DialogTitle>
+            <DialogTitle>Create course group</DialogTitle>
             <DialogDescription>
-              You will join as group leader and receive a unique reference code to share.
+              Pick a course where you are not yet in an active group.
             </DialogDescription>
           </DialogHeader>
-          <form onSubmit={handleCreateGroup} className="mt-5 space-y-4">
-            <Field label="Group name" htmlFor="group-name">
+          <form onSubmit={handleCreate} className="mt-5 space-y-4">
+            <Field label="Course" htmlFor="grp-course">
+              <Select
+                id="grp-course"
+                value={selectedCourseId}
+                onChange={(e) => setSelectedCourseId(e.target.value)}
+                className="h-10"
+              >
+                {ungroupedCourses.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.code} — {c.title}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            <Field label="Group name" htmlFor="grp-name">
               <Input
-                id="group-name"
+                id="grp-name"
                 required
                 minLength={2}
                 maxLength={120}
@@ -496,11 +529,11 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
                 onChange={(e) => setNewName(e.target.value)}
               />
             </Field>
-            <Field label="Focus description (optional)" htmlFor="group-desc">
+            <Field label="Description (optional)" htmlFor="grp-desc">
               <Textarea
-                id="group-desc"
+                id="grp-desc"
                 maxLength={500}
-                placeholder="Briefly describe your team's project track or workflow."
+                placeholder="Brief team focus or roles."
                 value={newDesc}
                 onChange={(e) => setNewDesc(e.target.value)}
               />
@@ -514,6 +547,29 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={Boolean(removeTarget)} onOpenChange={(o) => !o && setRemoveTarget(null)}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              {removeTarget?.isSelf ? 'Leave this group?' : `Remove ${removeTarget?.name}?`}
+            </DialogTitle>
+            <DialogDescription>
+              {removeTarget?.isSelf
+                ? 'Leadership transfers automatically to the earliest-joined active member. Solo leaders with submissions cannot leave.'
+                : 'They will lose access to this group’s shared submissions for this course.'}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <Button variant="secondary" onClick={() => setRemoveTarget(null)}>
+              Cancel
+            </Button>
+            <Button variant="danger" loading={removing} onClick={confirmRemove}>
+              {removeTarget?.isSelf ? 'Leave group' : 'Remove member'}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
     </div>
