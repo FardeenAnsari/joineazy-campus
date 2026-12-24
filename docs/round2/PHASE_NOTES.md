@@ -74,3 +74,35 @@ Every phase follows the mandatory thinking protocol: goal and constraints, assum
 - Caught `.gitignore` ignoring all of `docs/` — fixed selectively so `docs/round2/` and selected `docs/media/` assets commit cleanly without accidentally staging 12 MB raw MP4s.
 - Caught Round 1 `AuthPage.tsx` hardcoding `demo.mp4` from `frontend/public/demo/` while README claimed MP4s were gitignored — logged ADR-009 to reconcile.
 - Caught `group_members` in Round 1 lacking `course_id` and `groups` lacking `leader_id` — designed migration `002` with composite FK + partial unique index + deferred/service leader invariant.
+
+---
+
+## Phase 1 — Database & Backend (Version A)
+
+### 1. Goal and constraints
+- Implement `002_courses_and_group_submissions.sql` (without editing `001`), upgrade `seed.ts`, return `redirectTo` from auth endpoints, add `courses` module, enforce course-scoped groups + leader-only acknowledgement with `SELECT ... FOR UPDATE`, lock `submission_type` once submissions exist, add `GET /api/assignments/:id/status` with `ETag`, and verify everything against real PostgreSQL.
+
+### 2. Assumptions checked
+- Verified Round 1 dev DB `joineazy_campus` had 7 users, 2 groups, 5 group_members, 5 assignments, 2 target groups, 11 submissions.
+- Verified `@types/express` v5 types `req.params.*` as `string | string[]`; fixed cleanly via Zod-inferred destructuring.
+
+### 3. Pre-mortem mitigations verified
+- Composite FK `(group_id, course_id)` + partial unique index `(course_id, user_id) WHERE status = 'active'` prevent cross-course drift and multi-group membership.
+- Deferred constraint triggers (`trg_groups_leader_active`, `trg_group_members_leader_active`) verify `leader_id` stays an active leader member at transaction commit.
+- Unique single-leader index `idx_group_members_single_leader` avoids duplicate leaders; leadership transfer deletes old leader row *before* promoting the successor so the unique index never collides.
+- `submissions` XOR check + partial unique indexes + `FOR UPDATE` locking guarantee exactly one row per assignment/target under concurrent requests.
+
+### 4. Evidence (real command outputs)
+- `cd backend && npm run typecheck && npm run build && npm test`: **2 test files passed, 11/11 tests passed** in `1.83s` (`api.test.ts` 10 tests, `migration.test.ts` 1 test).
+- `joineazy_campus` migrated + double-seeded idempotently:
+  - Before: `users=7, groups=2, group_members=5, assignments=5, assignment_target_groups=2, submissions=11`.
+  - After: `users=14 (2 profs, 12 students), courses=4, course_enrollments=26, groups=8, group_members=19, assignments=12, assignment_target_groups=2, submissions=20`.
+- `npm run build:vercel`: `vercel.cjs` built in `45ms`.
+
+### 5. Adversarial self-review (Phase 1)
+- Checked `DELETE /api/groups/:id/members/:userId`: caught that updating the new leader's `member_role` *before* deleting the departing leader would collide with `idx_group_members_single_leader`. Reordered DELETE → promote → update `groups.leader_id`.
+- Checked `POST /api/assignments/:id/acknowledge` for a leader of *another* group: verified `Dev` (leader of Pulse Grid) cannot acknowledge Meridian Studio's row — query always resolves `targetGroupId` from the authenticated caller's own active membership in that course.
+- Checked `POST /api/groups/:id/members`: blocks inviting unenrolled students with `400 NOT_ENROLLED` and double active membership with `409 ALREADY_IN_COURSE_GROUP`.
+- Checked `PUT /api/assignments/:id`: returns `409 SUBMISSION_TYPE_LOCKED` if submissions already exist.
+- Checked professor isolation across `/api/courses/:id*`, `/api/assignments*`, `/api/groups*`, and `/api/analytics/*`: all queries filter strictly on `courses.professor_id = req.user.id`.
+
