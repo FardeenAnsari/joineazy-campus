@@ -264,7 +264,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   Course teams
                 </dt>
                 <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                  One active group per student per course.
+                  One active group per course.
                 </dd>
               </div>
               <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
@@ -273,7 +273,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   Leader ack
                 </dt>
                 <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                  One acknowledgement reflected to every member.
+                  Single ack shared by all members.
                 </dd>
               </div>
               <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
@@ -282,7 +282,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                   Course tracking
                 </dt>
                 <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                  Filter pending, submitted, acknowledged, and overdue.
+                  Filter pending, submitted, ack, overdue.
                 </dd>
               </div>
             </dl>

@@ -29,7 +29,7 @@ import type { StudentCourseCard } from '@/types';
 
 function CourseGridSkeleton() {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
       {Array.from({ length: 4 }).map((_, i) => (
         <div
           key={i}
@@ -169,7 +169,7 @@ export function StudentDashboardPage() {
             description="Your professor will enroll your student account into courses for this term."
           />
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
             {courses.map((course) => (
               <Link
                 key={course.id}
@@ -222,7 +222,7 @@ export function StudentDashboardPage() {
                   {course.nextDueAssignment ? (
                     <>
                       <div className="flex items-center justify-between gap-2 text-[var(--ink-muted)]">
-                        <span className="inline-flex items-center gap-1">
+                        <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap">
                           <CalendarClock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                           Next due
                         </span>

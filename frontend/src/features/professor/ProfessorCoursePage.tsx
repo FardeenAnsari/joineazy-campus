@@ -671,14 +671,14 @@ export function ProfessorCoursePage() {
                           key={`${row.assignmentId}-${row.studentId}`}
                           className="align-top hover:bg-[var(--surface-hover)]"
                         >
-                          <td className="px-5 py-3.5">
+                          <td className="whitespace-nowrap px-5 py-3.5">
                             <div className="flex items-start gap-2.5">
                               <Avatar name={row.studentName} color={row.avatarColor} size="sm" />
                               <div className="min-w-0">
-                                <div className="flex items-center gap-1 font-medium text-[var(--ink)]">
-                                  {row.studentName}
+                                <div className="flex items-center gap-1.5 font-medium text-[var(--ink)]">
+                                  <span>{row.studentName}</span>
                                   {row.isGroupLeader ? (
-                                    <Crown className="h-3.5 w-3.5 text-[var(--amber-text)]" aria-label="Group leader" />
+                                    <Crown className="h-3.5 w-3.5 shrink-0 text-[var(--amber-text)]" aria-label="Group leader" />
                                   ) : null}
                                 </div>
                                 <div className="font-code text-[11.5px] text-[var(--ink-muted)]">
@@ -687,7 +687,7 @@ export function ProfessorCoursePage() {
                               </div>
                             </div>
                           </td>
-                          <td className="px-4 py-3.5">
+                          <td className="whitespace-nowrap px-4 py-3.5">
                             {row.groupName ? (
                               <div>
                                 <div className="font-medium text-[var(--ink)]">{row.groupName}</div>
