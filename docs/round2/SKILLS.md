@@ -14,27 +14,27 @@ Tracks every skill named in Section 8 plus explicitly invoked `/hairline-create`
 | `learn-taste` | Applied (Phase 0) | Baseline taste extracted from Round 1 `tokens.css` (Deep Spruce `#0C1110`/`#12201B`, Canvas `#F3F5F2`, Signal Amber `#E58A3C`, crisp borders, Plus Jakarta Sans + Inter, restrained contours) |
 | `prototype` | Applied (Phase 0) | Standalone visual picker `docs/round2/prototypes/terrain-relay-picker.html` (verbatim `PICKER.md` chrome) comparing 3 axes for course-card terrain & group relay |
 | `find-animation-opportunities` | Applied (Phase 0) | Sweep + rejected candidates recorded in `docs/round2/MOTION.md` |
-| `impeccable` | Pending (Phase 3–5) | UI hierarchy and spacing polish |
-| `impeccable-design` | Pending (Phase 3–5) | Fast `/typeset`, `/colorize`, `/align`, `/space`, `/states`, `/a11y` pass |
-| `ui-ux-pro-max` | Pending (Phase 3–4) | Layout and contrast review |
-| `21st-dev` | Pending (Phase 3–4) | Keep proven patterns without pulling bloat deps |
-| `hallmark` | Pending (Phase 5) | Final design critique across new Round 2 pages |
-| `apple-design` | Pending (Phase 3–5) | Optical sizing, spring restraint, reduced motion |
-| `emil-design-eng` | Pending (Phase 2–5) | Press scale, popover origin, interruptible transitions |
-| `vercel-react-best-practices` | Pending (Phase 2–4) | Code splitting, avoiding waterfalls, minimal re-renders |
-| `accidental-data-loss-prevention` | Pending (Phase 4–5) | Confirm dialogs for deleting courses, assignments with submissions, leaving groups |
-| `ask-sonner` | Pending (Phase 2–4) | Consistent toasts; success toast after ink-stamp completion; 401 expiry toast |
-| `mobile-native` | Pending (Phase 3–5) | 360px layout, 44px touch targets, safe areas, 16px coarse inputs |
-| `gestures` | Pending (Phase 4–5) | Swipe-friendly mobile drawer/sheet with visible button alternative |
-| `fix-layout-shift` | Pending (Phase 5) | Dimensioned skeletons, reserved chart/tile aspect ratios, CLS ~0 |
-| `animate` | Pending (Phase 2–4) | Build 6 signature moments |
-| `choreograph` | Pending (Phase 3) | Relay ripple stagger (60–80ms) |
-| `interrupt-ui` | Pending (Phase 5) | Retargetable CSS transitions & abortable view transitions |
-| `animation-performance` | Pending (Phase 5) | Composite-only audit, 4x CPU throttle check |
-| `improve-animations` | Pending (Phase 5) | Timing/easing retune pass |
-| `review-animations` | Pending (Phase 5) | Final audit vs purpose, perf, reduced-motion |
-| `remove-animations` | Pending (Phase 5) | Prune any unnecessary/decorative motion |
-| `break-ui` | Pending (Phase 5) | Worst-case stress pass (360px, long strings, 0 data, 200 items, slow 3G, 2 tabs, keyboard, 200% zoom) |
-| `stop-slop` | Pending (Phase 5–6) | Copy pass on UI strings, README, commits, docs |
+| `impeccable` | Applied (Phase 3–5) | Visual hierarchy and restraint checked across all 9 screenshots |
+| `impeccable-design` | Applied (Phase 3–5) | Fixed wrapping on Next due, tracking columns, auth cards, contrast/icons |
+| `ui-ux-pro-max` | Applied (Phase 3–4) | Responsive course grids, clear next-step prompts, icon+text badges |
+| `21st-dev` | Applied (Phase 3–4) | Reused existing shadcn/Radix/Animate UI primitives without extra deps |
+| `hallmark` | Applied (Phase 5) | Visual critique across login, student grid, group relay, professor tracking |
+| `apple-design` | Applied (Phase 3–5) | Fluid curves (`0.23,1,0.32,1`), optical tabular-nums, reduced motion |
+| `emil-design-eng` | Applied (Phase 2–5) | Press scale, interruptible transitions, no `scale(0)` / `ease-in` |
+| `vercel-react-best-practices` | Applied (Phase 2–4) | Isolated WebGL & Recharts chunks, parallel `Promise.all` fetches, -92.6% entry chunk |
+| `accidental-data-loss-prevention` | Applied (Phase 4–5) | Impact-count confirm dialogs for deleting courses, assignments, leaving groups |
+| `ask-sonner` | Applied (Phase 2–4) | Single root `<Toaster />`, deduplicated 401 expiry toast, toast after InkStamp settle |
+| `mobile-native` | Applied (Phase 3–5) | 360px zero overflow, 44px controls, safe-area inset classes, 16px coarse inputs |
+| `gestures` | Applied (Phase 4–5) | Mobile slide-over nav & accessible dialogs with explicit close buttons |
+| `fix-layout-shift` | Applied (Phase 5) | Dimensioned skeletons, fixed aspect tiles; CLS = `0` measured on all routes |
+| `animate` | Applied (Phase 2–4) | Built all 6 signature moments (~4.3 kB gzip, zero new deps) |
+| `choreograph` | Applied (Phase 3) | 70ms leader-to-member relay stagger + bar sweep + `aria-live` |
+| `interrupt-ui` | Applied (Phase 5) | Retargetable CSS transitions & abortable ETag poll `AbortController` |
+| `animation-performance` | Applied (Phase 5) | Composite-only audit; measured **61 FPS @ 4× CPU throttling** |
+| `improve-animations` | Applied (Phase 5) | Verified curves/durations within 120–320ms (stamp/relay exception) |
+| `review-animations` | Applied (Phase 5) | Zero `transition: all`, zero `scale(0)`, zero `ease-in` |
+| `remove-animations` | Applied (Phase 5) | Disabled Recharts bar redraw animation (`isAnimationActive={false}`) |
+| `break-ui` | Applied (Phase 5) | Tested 360px, 200% zoom, expired JWT, leader/non-leader split, 4× CPU, reduced motion |
+| `stop-slop` | Applied (Phase 5–6) | Tightened UI copy, removed fluff across auth cards, docs, and commits |
 | `archify` | Pending (Phase 6) | Updated ER and architecture diagrams matching real code |
 | `latex-document-skill` | Pending (Phase 6) | Build `<FullName>-Round2.pdf` single-page submission PDF |

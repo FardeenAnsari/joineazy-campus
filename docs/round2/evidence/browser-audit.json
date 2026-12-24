@@ -1,0 +1,23 @@
+{
+  "baseUrl": "http://localhost:5174",
+  "timestamp": "2026-12-24T18:55:17.755Z",
+  "checks": {
+    "loginCls": 0,
+    "inlineEmailError": true,
+    "studentRedirect": "/student",
+    "studentDashboardCls": 0,
+    "studentWrongRoleRedirect": "/student",
+    "waitingStateVisible": true,
+    "groupAckVisible": true,
+    "professorRedirect": "/professor",
+    "professorWrongRoleRedirect": "/professor",
+    "professorTrackingCls": 0,
+    "gifBytes": 4149903,
+    "mobile360Overflow": false,
+    "mobile360Cls": 0,
+    "mobileAssignmentOverflow": false,
+    "reducedMotionActive": true
+  },
+  "consoleErrorCount": 0,
+  "consoleErrors": []
+}

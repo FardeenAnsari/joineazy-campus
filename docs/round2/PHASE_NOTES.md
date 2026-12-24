@@ -106,3 +106,19 @@ Every phase follows the mandatory thinking protocol: goal and constraints, assum
 - Checked `PUT /api/assignments/:id`: returns `409 SUBMISSION_TYPE_LOCKED` if submissions already exist.
 - Checked professor isolation across `/api/courses/:id*`, `/api/assignments*`, `/api/groups*`, and `/api/analytics/*`: all queries filter strictly on `courses.professor_id = req.user.id`.
 
+---
+
+## Phase 5 — Visual QA, Motion Audit, Break-UI & CLS Pass
+
+### Evidence
+- `scripts/capture-media.mjs` against live `localhost:5174`: `consoleErrorCount: 0`, `loginCls: 0`, `studentDashboardCls: 0`, `professorTrackingCls: 0`, `mobile360Cls: 0`, `mobile360Overflow: false`, `mobileAssignmentOverflow: false`, `inlineEmailError: true`, `studentWrongRoleRedirect: "/student"`, `professorWrongRoleRedirect: "/professor"`, `waitingStateVisible: true`, `groupAckVisible: true`, `reducedMotionActive: true`, `round2-demo.gif`: `4.15 MB`.
+- Runtime break-test: expired JWT redirects to `/login?next=%2Fstudent%2Fcourses%2F40000000-0000-4000-8000-000000000001` with `localStorage` cleared and toast visible; 200% zoom (`640×480 @ 2x`) has zero horizontal overflow; **61 FPS** (`49` frames / `801 ms`) under **4× CPU throttling**; Priya (leader) sees `"Acknowledge for group"` while Aarav (non-leader) sees `"Waiting for Priya Nair to acknowledge"`.
+
+### Bugs caught visually and fixed
+1. **False `joinedAfterAck` badge on Query Craft:** `seed.ts` inserted `joined_at = NOW()` while backdating `acknowledged_at = NOW() - 90m`. Backdated seeded `joined_at` to `NOW() - 14 days` and guarded `joinedAfterAck` against the submitter and acknowledger IDs in both `submissions.service.ts` and `courses.routes.ts`.
+2. **`"Next due"` wrapped & uneven 4th column on 1280px student grid:** switched grid to `sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4` and added `whitespace-nowrap shrink-0` to `"Next due"`.
+3. **Tracking table student/group columns wrapped awkwardly:** added `whitespace-nowrap` to student name + leader crown and group cells.
+4. **Tight wrapping on auth feature cards:** tightened copy per `/stop-slop`.
+5. **Lazy-load boundary leak on `AuthTopographyCanvas`:** split it out of `CartographyLayers.tsx` so `index-*.js` dropped from `77.7 kB` to `58.2 kB` (`18.2 kB` gzip) and WebGL shaders only download on `/login` & `/register`.
+
+
