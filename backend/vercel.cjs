@@ -19608,14 +19608,14 @@ var require_etag = __commonJS({
   "node_modules/etag/index.js"(exports2, module2) {
     "use strict";
     module2.exports = etag;
-    var crypto2 = require("crypto");
+    var crypto3 = require("crypto");
     var Stats = require("fs").Stats;
     var toString = Object.prototype.toString;
     function entitytag(entity) {
       if (entity.length === 0) {
         return '"0-2jmj7l5rSw0yVb/vlWAYkK/YBwk"';
       }
-      var hash = crypto2.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
+      var hash = crypto3.createHash("sha1").update(entity, "utf8").digest("base64").substring(0, 27);
       var len = typeof entity === "string" ? Buffer.byteLength(entity, "utf8") : entity.length;
       return '"' + len.toString(16) + "-" + hash + '"';
     }
@@ -21508,7 +21508,7 @@ var require_application = __commonJS({
   "node_modules/express/lib/application.js"(exports2, module2) {
     "use strict";
     var finalhandler = require_finalhandler();
-    var Router7 = require_router();
+    var Router8 = require_router();
     var methods = require_methods();
     var middleware = require_init();
     var query = require_query();
@@ -21573,7 +21573,7 @@ var require_application = __commonJS({
     };
     app.lazyrouter = function lazyrouter() {
       if (!this._router) {
-        this._router = new Router7({
+        this._router = new Router8({
           caseSensitive: this.enabled("case sensitive routing"),
           strict: this.enabled("strict routing")
         });
@@ -22533,11 +22533,11 @@ var require_request = __commonJS({
 // node_modules/cookie-signature/index.js
 var require_cookie_signature = __commonJS({
   "node_modules/cookie-signature/index.js"(exports2) {
-    var crypto2 = require("crypto");
+    var crypto3 = require("crypto");
     exports2.sign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Cookie value must be provided as a string.");
       if (null == secret) throw new TypeError("Secret key must be provided.");
-      return val + "." + crypto2.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
+      return val + "." + crypto3.createHmac("sha256", secret).update(val).digest("base64").replace(/\=+$/, "");
     };
     exports2.unsign = function(val, secret) {
       if ("string" !== typeof val) throw new TypeError("Signed cookie string must be provided.");
@@ -22546,7 +22546,7 @@ var require_cookie_signature = __commonJS({
       return sha1(mac) == sha1(val) ? str : false;
     };
     function sha1(str) {
-      return crypto2.createHash("sha1").update(str).digest("hex");
+      return crypto3.createHash("sha1").update(str).digest("hex");
     }
   }
 });
@@ -23446,7 +23446,7 @@ var require_express = __commonJS({
     var mixin = require_merge_descriptors();
     var proto = require_application();
     var Route = require_route();
-    var Router7 = require_router();
+    var Router8 = require_router();
     var req = require_request();
     var res = require_response();
     exports2 = module2.exports = createApplication;
@@ -23469,7 +23469,7 @@ var require_express = __commonJS({
     exports2.request = req;
     exports2.response = res;
     exports2.Route = Route;
-    exports2.Router = Router7;
+    exports2.Router = Router8;
     exports2.json = bodyParser.json;
     exports2.query = require_query();
     exports2.raw = bodyParser.raw;
@@ -24330,7 +24330,7 @@ var require_main = __commonJS({
     var fs = require("fs");
     var path = require("path");
     var os = require("os");
-    var crypto2 = require("crypto");
+    var crypto3 = require("crypto");
     var packageJson = require_package();
     var version = packageJson.version;
     var LINE = /(?:^|^)\s*(?:export\s+)?([\w.-]+)(?:\s*=\s*?|:\s+?)(\s*'(?:\\'|[^'])*'|\s*"(?:\\"|[^"])*"|\s*`(?:\\`|[^`])*`|[^#\r\n]+)?\s*(?:#.*)?(?:$|$)/mg;
@@ -24549,7 +24549,7 @@ var require_main = __commonJS({
       const authTag = ciphertext.subarray(-16);
       ciphertext = ciphertext.subarray(12, -16);
       try {
-        const aesgcm = crypto2.createDecipheriv("aes-256-gcm", key, nonce);
+        const aesgcm = crypto3.createDecipheriv("aes-256-gcm", key, nonce);
         aesgcm.setAuthTag(authTag);
         return `${aesgcm.update(ciphertext)}${aesgcm.final()}`;
       } catch (error) {
@@ -25947,7 +25947,7 @@ var require_cert_signatures = __commonJS({
 var require_sasl = __commonJS({
   "node_modules/pg/lib/crypto/sasl.js"(exports2, module2) {
     "use strict";
-    var crypto2 = require_utils4();
+    var crypto3 = require_utils4();
     var { signatureAlgorithmHashFromCertificate } = require_cert_signatures();
     function saslprep(password) {
       const nonAsciiSpace = /[\u00A0\u1680\u2000-\u200B\u202F\u205F\u3000]/g;
@@ -25965,7 +25965,7 @@ var require_sasl = __commonJS({
       if (mechanism === "SCRAM-SHA-256-PLUS" && typeof stream.getPeerCertificate !== "function") {
         throw new Error("SASL: Mechanism SCRAM-SHA-256-PLUS requires a certificate");
       }
-      const clientNonce = crypto2.randomBytes(18).toString("base64");
+      const clientNonce = crypto3.randomBytes(18).toString("base64");
       const gs2Header = mechanism === "SCRAM-SHA-256-PLUS" ? "p=tls-server-end-point" : stream ? "y" : "n";
       return {
         mechanism,
@@ -26007,20 +26007,20 @@ var require_sasl = __commonJS({
         const peerCert = stream.getPeerCertificate().raw;
         let hashName = signatureAlgorithmHashFromCertificate(peerCert);
         if (hashName === "MD5" || hashName === "SHA-1") hashName = "SHA-256";
-        const certHash = await crypto2.hashByName(hashName, peerCert);
+        const certHash = await crypto3.hashByName(hashName, peerCert);
         const bindingData = Buffer.concat([Buffer.from("p=tls-server-end-point,,"), Buffer.from(certHash)]);
         channelBinding = bindingData.toString("base64");
       }
       const clientFinalMessageWithoutProof = "c=" + channelBinding + ",r=" + sv.nonce;
       const authMessage = clientFirstMessageBare + "," + serverFirstMessage + "," + clientFinalMessageWithoutProof;
       const saltBytes = Buffer.from(sv.salt, "base64");
-      const saltedPassword = await crypto2.deriveKey(saslprep(password), saltBytes, sv.iteration);
-      const clientKey = await crypto2.hmacSha256(saltedPassword, "Client Key");
-      const storedKey = await crypto2.sha256(clientKey);
-      const clientSignature = await crypto2.hmacSha256(storedKey, authMessage);
+      const saltedPassword = await crypto3.deriveKey(saslprep(password), saltBytes, sv.iteration);
+      const clientKey = await crypto3.hmacSha256(saltedPassword, "Client Key");
+      const storedKey = await crypto3.sha256(clientKey);
+      const clientSignature = await crypto3.hmacSha256(storedKey, authMessage);
       const clientProof = xorBuffers(Buffer.from(clientKey), Buffer.from(clientSignature)).toString("base64");
-      const serverKey = await crypto2.hmacSha256(saltedPassword, "Server Key");
-      const serverSignatureBytes = await crypto2.hmacSha256(serverKey, authMessage);
+      const serverKey = await crypto3.hmacSha256(saltedPassword, "Server Key");
+      const serverSignatureBytes = await crypto3.hmacSha256(serverKey, authMessage);
       session.message = "SASLResponse";
       session.serverSignature = Buffer.from(serverSignatureBytes).toString("base64");
       session.response = clientFinalMessageWithoutProof + ",p=" + clientProof;
@@ -28259,7 +28259,7 @@ var require_client = __commonJS({
     var Query2 = require_query2();
     var defaults2 = require_defaults();
     var Connection2 = require_connection();
-    var crypto2 = require_utils4();
+    var crypto3 = require_utils4();
     var activeQueryDeprecationNotice = nodeUtils.deprecate(
       () => {
       },
@@ -28514,7 +28514,7 @@ var require_client = __commonJS({
       _handleAuthMD5Password(msg) {
         this._getPassword(async () => {
           try {
-            const hashedPassword = await crypto2.postgresMd5PasswordHash(this.user, this.password, msg.salt);
+            const hashedPassword = await crypto3.postgresMd5PasswordHash(this.user, this.password, msg.salt);
             this.connection.password(hashedPassword);
           } catch (e) {
             this.emit("error", e);
@@ -31993,14 +31993,14 @@ var require_buffer_equal_constant_time = __commonJS({
 var require_jwa = __commonJS({
   "node_modules/jwa/index.js"(exports2, module2) {
     var Buffer3 = require_safe_buffer().Buffer;
-    var crypto2 = require("crypto");
+    var crypto3 = require("crypto");
     var formatEcdsa = require_ecdsa_sig_formatter();
     var util2 = require("util");
     var MSG_INVALID_ALGORITHM = '"%s" is not a valid algorithm.\n  Supported algorithms are:\n  "HS256", "HS384", "HS512", "RS256", "RS384", "RS512", "PS256", "PS384", "PS512", "ES256", "ES384", "ES512" and "none".';
     var MSG_INVALID_SECRET = "secret must be a string or buffer";
     var MSG_INVALID_VERIFIER_KEY = "key must be a string or a buffer";
     var MSG_INVALID_SIGNER_KEY = "key must be a string, a buffer or an object";
-    var supportsKeyObjects = typeof crypto2.createPublicKey === "function";
+    var supportsKeyObjects = typeof crypto3.createPublicKey === "function";
     if (supportsKeyObjects) {
       MSG_INVALID_VERIFIER_KEY += " or a KeyObject";
       MSG_INVALID_SECRET += "or a KeyObject";
@@ -32090,17 +32090,17 @@ var require_jwa = __commonJS({
       return function sign(thing, secret) {
         checkIsSecretKey(secret);
         thing = normalizeInput(thing);
-        var hmac = crypto2.createHmac("sha" + bits, secret);
+        var hmac = crypto3.createHmac("sha" + bits, secret);
         var sig = (hmac.update(thing), hmac.digest("base64"));
         return fromBase64(sig);
       };
     }
     var bufferEqual;
-    var timingSafeEqual = "timingSafeEqual" in crypto2 ? function timingSafeEqual2(a, b) {
+    var timingSafeEqual = "timingSafeEqual" in crypto3 ? function timingSafeEqual2(a, b) {
       if (a.byteLength !== b.byteLength) {
         return false;
       }
-      return crypto2.timingSafeEqual(a, b);
+      return crypto3.timingSafeEqual(a, b);
     } : function timingSafeEqual2(a, b) {
       if (!bufferEqual) {
         bufferEqual = require_buffer_equal_constant_time();
@@ -32117,7 +32117,7 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto2.createSign("RSA-SHA" + bits);
+        var signer = crypto3.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign(privateKey, "base64"));
         return fromBase64(sig);
       };
@@ -32127,7 +32127,7 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto2.createVerify("RSA-SHA" + bits);
+        var verifier = crypto3.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify(publicKey, signature, "base64");
       };
@@ -32136,11 +32136,11 @@ var require_jwa = __commonJS({
       return function sign(thing, privateKey) {
         checkIsPrivateKey(privateKey);
         thing = normalizeInput(thing);
-        var signer = crypto2.createSign("RSA-SHA" + bits);
+        var signer = crypto3.createSign("RSA-SHA" + bits);
         var sig = (signer.update(thing), signer.sign({
           key: privateKey,
-          padding: crypto2.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto2.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto3.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto3.constants.RSA_PSS_SALTLEN_DIGEST
         }, "base64"));
         return fromBase64(sig);
       };
@@ -32150,12 +32150,12 @@ var require_jwa = __commonJS({
         checkIsPublicKey(publicKey);
         thing = normalizeInput(thing);
         signature = toBase64(signature);
-        var verifier = crypto2.createVerify("RSA-SHA" + bits);
+        var verifier = crypto3.createVerify("RSA-SHA" + bits);
         verifier.update(thing);
         return verifier.verify({
           key: publicKey,
-          padding: crypto2.constants.RSA_PKCS1_PSS_PADDING,
-          saltLength: crypto2.constants.RSA_PSS_SALTLEN_DIGEST
+          padding: crypto3.constants.RSA_PKCS1_PSS_PADDING,
+          saltLength: crypto3.constants.RSA_PSS_SALTLEN_DIGEST
         }, signature, "base64");
       };
     }
@@ -35841,7 +35841,7 @@ __export(vercelEntry_exports, {
 module.exports = __toCommonJS(vercelEntry_exports);
 
 // src/createApp.ts
-var import_express7 = __toESM(require_express2(), 1);
+var import_express8 = __toESM(require_express2(), 1);
 var import_cors = __toESM(require_lib3(), 1);
 
 // node_modules/helmet/index.mjs
@@ -41429,6 +41429,9 @@ var loginSchema = external_exports.object({
   password: external_exports.string().min(1, "Enter your password.")
 });
 var authRouter = (0, import_express.Router)();
+function redirectToForRole(role) {
+  return role === "admin" ? "/professor" : "/student";
+}
 authRouter.post(
   "/register",
   validate({ body: registerSchema }),
@@ -41457,6 +41460,7 @@ authRouter.post(
     const token = signAccessToken({ id: row.id, role: row.role, email: row.email });
     res.status(201).json({
       token,
+      redirectTo: redirectToForRole(row.role),
       user: {
         id: row.id,
         studentId: row.student_id,
@@ -41490,6 +41494,7 @@ authRouter.post(
     const token = signAccessToken({ id: row.id, role: row.role, email: row.email });
     res.json({
       token,
+      redirectTo: redirectToForRole(row.role),
       user: {
         id: row.id,
         studentId: row.student_id,
@@ -41506,16 +41511,1422 @@ authRouter.get(
   "/me",
   requireAuth,
   asyncHandler(async (req, res) => {
-    res.json({ user: req.user });
+    res.json({ user: req.user, redirectTo: redirectToForRole(req.user.role) });
+  })
+);
+
+// src/modules/courses/courses.routes.ts
+var import_express2 = __toESM(require_express2(), 1);
+
+// src/modules/submissions/submissions.service.ts
+var import_node_crypto3 = __toESM(require("node:crypto"), 1);
+function computeStatusEtag(payload) {
+  const hash = import_node_crypto3.default.createHash("sha1").update(
+    JSON.stringify([
+      payload.id,
+      payload.status,
+      payload.submittedAt,
+      payload.acknowledgedAt,
+      payload.leaderId,
+      payload.memberCount,
+      payload.updatedHint ?? ""
+    ])
+  ).digest("hex").slice(0, 16);
+  return `"${hash}"`;
+}
+async function assertProfessorOwnsCourse(professorId, courseId) {
+  const res = await pool.query("SELECT professor_id FROM courses WHERE id = $1", [
+    courseId
+  ]);
+  const row = res.rows[0];
+  if (!row) {
+    throw new HttpError(404, "Course not found.", "COURSE_NOT_FOUND");
+  }
+  if (row.professor_id !== professorId) {
+    throw new HttpError(403, "You do not teach this course.", "NOT_COURSE_OWNER");
+  }
+}
+async function assertStudentEnrolled(studentId, courseId) {
+  const courseExists = await pool.query("SELECT 1 FROM courses WHERE id = $1", [courseId]);
+  if (!courseExists.rowCount) {
+    throw new HttpError(404, "Course not found.", "COURSE_NOT_FOUND");
+  }
+  const enrolled = await pool.query(
+    "SELECT 1 FROM course_enrollments WHERE course_id = $1 AND student_id = $2",
+    [courseId, studentId]
+  );
+  if (!enrolled.rowCount) {
+    throw new HttpError(403, "You are not enrolled in this course.", "NOT_ENROLLED");
+  }
+}
+async function getAssignmentDetail(assignmentId, user) {
+  const asgnRes = await pool.query(
+    `SELECT a.id, a.course_id, c.code AS course_code, c.title AS course_title,
+            c.professor_id, u.full_name AS professor_name,
+            a.title, a.description, a.due_date, a.onedrive_url,
+            a.submission_type, a.target_scope, a.created_at, a.updated_at,
+            COALESCE(
+              (SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'code', g.code) ORDER BY g.name)
+               FROM assignment_target_groups atg
+               JOIN groups g ON g.id = atg.group_id
+               WHERE atg.assignment_id = a.id),
+              '[]'::json
+            ) AS target_groups
+     FROM assignments a
+     JOIN courses c ON c.id = a.course_id
+     JOIN users u ON u.id = c.professor_id
+     WHERE a.id = $1`,
+    [assignmentId]
+  );
+  const asgn = asgnRes.rows[0];
+  if (!asgn) {
+    throw new HttpError(404, "Assignment not found.", "ASSIGNMENT_NOT_FOUND");
+  }
+  const isPastDue = new Date(asgn.due_date).getTime() < Date.now();
+  if (user.role === "admin") {
+    if (asgn.professor_id !== user.id) {
+      throw new HttpError(403, "You do not teach this course.", "NOT_COURSE_OWNER");
+    }
+    const statsRes = await pool.query(
+      `SELECT
+         CASE
+           WHEN $2 = 'individual' AND $3 = 'all' THEN (
+             SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = $4
+           )
+           WHEN $2 = 'individual' AND $3 = 'groups' THEN (
+             SELECT COUNT(DISTINCT gm.user_id)
+             FROM assignment_target_groups atg
+             JOIN group_members gm ON gm.group_id = atg.group_id AND gm.status = 'active'
+             WHERE atg.assignment_id = $1
+           )
+           WHEN $2 = 'group' AND $3 = 'all' THEN (
+             SELECT COUNT(*) FROM groups g WHERE g.course_id = $4
+           )
+           ELSE (
+             SELECT COUNT(*) FROM assignment_target_groups atg WHERE atg.assignment_id = $1
+           )
+         END AS expected_count,
+         (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = $1 AND s.status = 'acknowledged') AS ack_count,
+         (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = $1 AND s.status = 'submitted') AS sub_count`,
+      [asgn.id, asgn.submission_type, asgn.target_scope, asgn.course_id]
+    );
+    const expected = Number(statsRes.rows[0]?.expected_count ?? 0);
+    const acknowledged = Number(statsRes.rows[0]?.ack_count ?? 0);
+    const submitted = Number(statsRes.rows[0]?.sub_count ?? 0);
+    const pending = Math.max(0, expected - acknowledged - submitted);
+    const overdue = isPastDue ? Math.max(0, expected - acknowledged) : 0;
+    return {
+      id: asgn.id,
+      courseId: asgn.course_id,
+      course: {
+        id: asgn.course_id,
+        code: asgn.course_code,
+        title: asgn.course_title,
+        professorId: asgn.professor_id,
+        professorName: asgn.professor_name
+      },
+      title: asgn.title,
+      description: asgn.description,
+      dueDate: asgn.due_date,
+      onedriveUrl: asgn.onedrive_url,
+      submissionType: asgn.submission_type,
+      targetScope: asgn.target_scope,
+      targetGroups: asgn.target_groups,
+      createdAt: asgn.created_at,
+      updatedAt: asgn.updated_at,
+      isOverdue: isPastDue,
+      myStatus: "pending",
+      isLate: false,
+      submission: null,
+      myGroup: null,
+      needsGroup: false,
+      canSubmit: false,
+      canAcknowledge: false,
+      waitingForLeaderName: null,
+      joinedAfterAck: false,
+      stats: {
+        expectedCount: expected,
+        acknowledgedCount: acknowledged,
+        submittedCount: submitted,
+        pendingCount: pending,
+        overdueCount: overdue
+      },
+      etag: computeStatusEtag({
+        id: asgn.id,
+        status: "pending",
+        submittedAt: null,
+        acknowledgedAt: null,
+        leaderId: null,
+        memberCount: expected,
+        updatedHint: `${acknowledged}:${submitted}`
+      })
+    };
+  }
+  await assertStudentEnrolled(user.id, asgn.course_id);
+  const groupRes = await pool.query(
+    `SELECT g.id, g.name, g.code, g.leader_id, lu.full_name AS leader_name,
+            gm.member_role AS my_role, gm.joined_at AS my_joined_at
+     FROM group_members gm
+     JOIN groups g ON g.id = gm.group_id
+     JOIN users lu ON lu.id = g.leader_id
+     WHERE gm.course_id = $1 AND gm.user_id = $2 AND gm.status = 'active'
+     LIMIT 1`,
+    [asgn.course_id, user.id]
+  );
+  const myGroupRow = groupRes.rows[0] ?? null;
+  if (asgn.target_scope === "groups") {
+    const targeted = myGroupRow && asgn.target_groups.some((tg) => tg.id === myGroupRow.id);
+    if (!targeted) {
+      throw new HttpError(403, "This assignment is targeted to selected groups only.", "FORBIDDEN");
+    }
+  }
+  let members = [];
+  if (myGroupRow) {
+    const mRes = await pool.query(
+      `SELECT u.id, u.student_id, u.full_name, u.email, u.avatar_color,
+              gm.member_role, gm.status, gm.joined_at
+       FROM group_members gm
+       JOIN users u ON u.id = gm.user_id
+       WHERE gm.group_id = $1
+       ORDER BY (gm.member_role = 'leader') DESC, (gm.status = 'active') DESC, u.full_name ASC`,
+      [myGroupRow.id]
+    );
+    members = mRes.rows.map((m) => ({
+      id: m.id,
+      studentId: m.student_id,
+      fullName: m.full_name,
+      email: m.email,
+      avatarColor: m.avatar_color,
+      memberRole: m.member_role,
+      status: m.status,
+      joinedAt: m.joined_at
+    }));
+  }
+  const needsGroup = asgn.submission_type === "group" && !myGroupRow;
+  let subPayload = null;
+  if (!needsGroup) {
+    const subRes = await pool.query(
+      asgn.submission_type === "group" ? `SELECT s.assignment_id, s.group_id, s.status,
+                  s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
+                  s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
+                  s.note
+           FROM submissions s
+           JOIN users su ON su.id = s.submitted_by
+           LEFT JOIN users au ON au.id = s.acknowledged_by
+           WHERE s.assignment_id = $1 AND s.group_id = $2` : `SELECT s.assignment_id, s.group_id, s.status,
+                  s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
+                  s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
+                  s.note
+           FROM submissions s
+           JOIN users su ON su.id = s.submitted_by
+           LEFT JOIN users au ON au.id = s.acknowledged_by
+           WHERE s.assignment_id = $1 AND s.student_id = $2`,
+      [asgn.id, asgn.submission_type === "group" ? myGroupRow.id : user.id]
+    );
+    const row = subRes.rows[0];
+    if (row) {
+      subPayload = {
+        assignmentId: row.assignment_id,
+        targetType: asgn.submission_type,
+        groupId: row.group_id,
+        status: row.status,
+        submittedBy: row.submitted_by,
+        submittedByName: row.submitted_by_name,
+        submittedAt: row.submitted_at,
+        acknowledgedBy: row.acknowledged_by,
+        acknowledgedByName: row.acknowledged_by_name,
+        acknowledgedAt: row.acknowledged_at,
+        isLate: new Date(row.submitted_at).getTime() > new Date(asgn.due_date).getTime(),
+        note: row.note
+      };
+    }
+  }
+  const myStatus = subPayload?.status ?? "pending";
+  const isOverdue = isPastDue && myStatus !== "acknowledged";
+  const isLeader = myGroupRow?.leader_id === user.id;
+  const canSubmit = !needsGroup && myStatus === "pending";
+  const canAcknowledge = !needsGroup && myStatus === "submitted" && (asgn.submission_type === "individual" || isLeader);
+  const waitingForLeaderName = asgn.submission_type === "group" && myGroupRow && myStatus === "submitted" && !isLeader ? myGroupRow.leader_name : null;
+  const joinedAfterAck = Boolean(
+    asgn.submission_type === "group" && subPayload?.acknowledgedAt && myGroupRow?.my_joined_at && new Date(myGroupRow.my_joined_at).getTime() > new Date(subPayload.acknowledgedAt).getTime()
+  );
+  const activeMemberCount = members.filter((m) => m.status === "active").length;
+  return {
+    id: asgn.id,
+    courseId: asgn.course_id,
+    course: {
+      id: asgn.course_id,
+      code: asgn.course_code,
+      title: asgn.course_title,
+      professorId: asgn.professor_id,
+      professorName: asgn.professor_name
+    },
+    title: asgn.title,
+    description: asgn.description,
+    dueDate: asgn.due_date,
+    onedriveUrl: asgn.onedrive_url,
+    submissionType: asgn.submission_type,
+    targetScope: asgn.target_scope,
+    targetGroups: asgn.target_groups,
+    createdAt: asgn.created_at,
+    updatedAt: asgn.updated_at,
+    isOverdue,
+    myStatus,
+    isLate: Boolean(subPayload?.isLate),
+    submission: subPayload,
+    myGroup: myGroupRow ? {
+      id: myGroupRow.id,
+      name: myGroupRow.name,
+      code: myGroupRow.code,
+      leaderId: myGroupRow.leader_id,
+      leaderName: myGroupRow.leader_name,
+      myRole: myGroupRow.my_role,
+      myJoinedAt: myGroupRow.my_joined_at,
+      members
+    } : null,
+    needsGroup,
+    canSubmit,
+    canAcknowledge,
+    waitingForLeaderName,
+    joinedAfterAck,
+    etag: computeStatusEtag({
+      id: asgn.id,
+      status: myStatus,
+      submittedAt: subPayload?.submittedAt ?? null,
+      acknowledgedAt: subPayload?.acknowledgedAt ?? null,
+      leaderId: myGroupRow?.leader_id ?? null,
+      memberCount: activeMemberCount
+    })
+  };
+}
+async function submitAssignment(assignmentId, student, note = "") {
+  return withTransaction(async (client) => {
+    const asgnRes = await client.query(
+      "SELECT id, course_id, due_date, submission_type, target_scope FROM assignments WHERE id = $1",
+      [assignmentId]
+    );
+    const asgn = asgnRes.rows[0];
+    if (!asgn) {
+      throw new HttpError(404, "Assignment not found.", "ASSIGNMENT_NOT_FOUND");
+    }
+    const enrolled = await client.query(
+      "SELECT 1 FROM course_enrollments WHERE course_id = $1 AND student_id = $2",
+      [asgn.course_id, student.id]
+    );
+    if (!enrolled.rowCount) {
+      throw new HttpError(403, "You are not enrolled in this course.", "NOT_ENROLLED");
+    }
+    let targetGroupId = null;
+    if (asgn.submission_type === "group" || asgn.target_scope === "groups") {
+      const grpRes = await client.query(
+        `SELECT gm.group_id
+         FROM group_members gm
+         WHERE gm.course_id = $1 AND gm.user_id = $2 AND gm.status = 'active'
+         LIMIT 1`,
+        [asgn.course_id, student.id]
+      );
+      targetGroupId = grpRes.rows[0]?.group_id ?? null;
+      if (asgn.target_scope === "groups") {
+        if (!targetGroupId) {
+          throw new HttpError(403, "This assignment is targeted to selected groups only.", "FORBIDDEN");
+        }
+        const okTarget = await client.query(
+          "SELECT 1 FROM assignment_target_groups WHERE assignment_id = $1 AND group_id = $2",
+          [asgn.id, targetGroupId]
+        );
+        if (!okTarget.rowCount) {
+          throw new HttpError(403, "This assignment is not assigned to your group.", "FORBIDDEN");
+        }
+      }
+      if (asgn.submission_type === "group" && !targetGroupId) {
+        throw new HttpError(
+          409,
+          "Join or create a group in this course before submitting this group assignment.",
+          "GROUP_REQUIRED"
+        );
+      }
+      if (asgn.submission_type === "group" && targetGroupId) {
+        await client.query("SELECT id FROM groups WHERE id = $1 FOR UPDATE", [targetGroupId]);
+      }
+    }
+    const existingRes = await client.query(
+      asgn.submission_type === "group" ? `SELECT id, status, submitted_by, submitted_at, acknowledged_by, acknowledged_at, note, group_id
+           FROM submissions WHERE assignment_id = $1 AND group_id = $2 FOR UPDATE` : `SELECT id, status, submitted_by, submitted_at, acknowledged_by, acknowledged_at, note, group_id
+           FROM submissions WHERE assignment_id = $1 AND student_id = $2 FOR UPDATE`,
+      [asgn.id, asgn.submission_type === "group" ? targetGroupId : student.id]
+    );
+    const existing = existingRes.rows[0];
+    let savedId = existing?.id;
+    if (!existing) {
+      const insertRes = await client.query(
+        asgn.submission_type === "group" ? `INSERT INTO submissions (assignment_id, student_id, group_id, status, submitted_by, submitted_at, note)
+             VALUES ($1, NULL, $2, 'submitted', $3, NOW(), $4)
+             ON CONFLICT (assignment_id, group_id) WHERE group_id IS NOT NULL
+             DO UPDATE SET updated_at = submissions.updated_at
+             RETURNING id` : `INSERT INTO submissions (assignment_id, student_id, group_id, status, submitted_by, submitted_at, note)
+             VALUES ($1, $2, NULL, 'submitted', $2, NOW(), $3)
+             ON CONFLICT (assignment_id, student_id) WHERE student_id IS NOT NULL
+             DO UPDATE SET updated_at = submissions.updated_at
+             RETURNING id`,
+        asgn.submission_type === "group" ? [asgn.id, targetGroupId, student.id, note] : [asgn.id, student.id, note]
+      );
+      savedId = insertRes.rows[0].id;
+    }
+    const hydrated = await client.query(
+      `SELECT s.assignment_id, s.group_id, s.status,
+              s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
+              s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
+              s.note
+       FROM submissions s
+       JOIN users su ON su.id = s.submitted_by
+       LEFT JOIN users au ON au.id = s.acknowledged_by
+       WHERE s.id = $1`,
+      [savedId]
+    );
+    const row = hydrated.rows[0];
+    return {
+      assignmentId: row.assignment_id,
+      targetType: asgn.submission_type,
+      groupId: row.group_id,
+      status: row.status,
+      submittedBy: row.submitted_by,
+      submittedByName: row.submitted_by_name,
+      submittedAt: row.submitted_at,
+      acknowledgedBy: row.acknowledged_by,
+      acknowledgedByName: row.acknowledged_by_name,
+      acknowledgedAt: row.acknowledged_at,
+      isLate: new Date(row.submitted_at).getTime() > new Date(asgn.due_date).getTime(),
+      note: row.note
+    };
+  });
+}
+async function acknowledgeAssignment(assignmentId, student, note) {
+  return withTransaction(async (client) => {
+    const asgnRes = await client.query(
+      "SELECT id, course_id, due_date, submission_type, target_scope FROM assignments WHERE id = $1",
+      [assignmentId]
+    );
+    const asgn = asgnRes.rows[0];
+    if (!asgn) {
+      throw new HttpError(404, "Assignment not found.", "ASSIGNMENT_NOT_FOUND");
+    }
+    const enrolled = await client.query(
+      "SELECT 1 FROM course_enrollments WHERE course_id = $1 AND student_id = $2",
+      [asgn.course_id, student.id]
+    );
+    if (!enrolled.rowCount) {
+      throw new HttpError(403, "You are not enrolled in this course.", "NOT_ENROLLED");
+    }
+    let targetGroupId = null;
+    if (asgn.submission_type === "group") {
+      const grpRes = await client.query(
+        `SELECT g.id, g.leader_id, lu.full_name AS leader_name
+         FROM group_members gm
+         JOIN groups g ON g.id = gm.group_id
+         JOIN users lu ON lu.id = g.leader_id
+         WHERE gm.course_id = $1 AND gm.user_id = $2 AND gm.status = 'active'
+         LIMIT 1`,
+        [asgn.course_id, student.id]
+      );
+      const grp = grpRes.rows[0];
+      if (!grp) {
+        throw new HttpError(
+          409,
+          "Join or create a group in this course before acknowledging this group assignment.",
+          "GROUP_REQUIRED"
+        );
+      }
+      if (asgn.target_scope === "groups") {
+        const okTarget = await client.query(
+          "SELECT 1 FROM assignment_target_groups WHERE assignment_id = $1 AND group_id = $2",
+          [asgn.id, grp.id]
+        );
+        if (!okTarget.rowCount) {
+          throw new HttpError(403, "This assignment is not assigned to your group.", "FORBIDDEN");
+        }
+      }
+      const lockedGrp = await client.query(
+        "SELECT leader_id FROM groups WHERE id = $1 FOR UPDATE",
+        [grp.id]
+      );
+      if (lockedGrp.rows[0]?.leader_id !== student.id) {
+        throw new HttpError(
+          403,
+          `Only group leader ${grp.leader_name} can acknowledge this assignment.`,
+          "NOT_GROUP_LEADER"
+        );
+      }
+      targetGroupId = grp.id;
+    } else if (asgn.target_scope === "groups") {
+      const okTarget = await client.query(
+        `SELECT 1
+         FROM assignment_target_groups atg
+         JOIN group_members gm ON gm.group_id = atg.group_id AND gm.status = 'active'
+         WHERE atg.assignment_id = $1 AND gm.user_id = $2`,
+        [asgn.id, student.id]
+      );
+      if (!okTarget.rowCount) {
+        throw new HttpError(403, "This assignment is not assigned to your group.", "FORBIDDEN");
+      }
+    }
+    const existingRes = await client.query(
+      asgn.submission_type === "group" ? "SELECT id, status, note FROM submissions WHERE assignment_id = $1 AND group_id = $2 FOR UPDATE" : "SELECT id, status, note FROM submissions WHERE assignment_id = $1 AND student_id = $2 FOR UPDATE",
+      [asgn.id, asgn.submission_type === "group" ? targetGroupId : student.id]
+    );
+    const existing = existingRes.rows[0];
+    if (!existing) {
+      throw new HttpError(
+        409,
+        'Record "Submitted" after uploading to OneDrive before acknowledging.',
+        "SUBMIT_REQUIRED"
+      );
+    }
+    if (existing.status !== "acknowledged") {
+      const nextNote = note !== void 0 && note.length > 0 ? note : existing.note;
+      await client.query(
+        `UPDATE submissions
+         SET status = 'acknowledged',
+             acknowledged_by = $2,
+             acknowledged_at = NOW(),
+             note = $3,
+             updated_at = NOW()
+         WHERE id = $1`,
+        [existing.id, student.id, nextNote]
+      );
+    }
+    const hydrated = await client.query(
+      `SELECT s.assignment_id, s.group_id, s.status,
+              s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
+              s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
+              s.note
+       FROM submissions s
+       JOIN users su ON su.id = s.submitted_by
+       LEFT JOIN users au ON au.id = s.acknowledged_by
+       WHERE s.id = $1`,
+      [existing.id]
+    );
+    const row = hydrated.rows[0];
+    return {
+      assignmentId: row.assignment_id,
+      targetType: asgn.submission_type,
+      groupId: row.group_id,
+      status: row.status,
+      submittedBy: row.submitted_by,
+      submittedByName: row.submitted_by_name,
+      submittedAt: row.submitted_at,
+      acknowledgedBy: row.acknowledged_by,
+      acknowledgedByName: row.acknowledged_by_name,
+      acknowledgedAt: row.acknowledged_at,
+      isLate: new Date(row.submitted_at).getTime() > new Date(asgn.due_date).getTime(),
+      note: row.note
+    };
+  });
+}
+
+// src/modules/courses/courses.routes.ts
+var createCourseSchema = external_exports.object({
+  code: external_exports.string().trim().min(2, "Enter a course code.").max(24).transform((v) => v.toUpperCase()),
+  title: external_exports.string().trim().min(3, "Enter a course title.").max(180),
+  description: external_exports.string().trim().max(2e3).optional().default("")
+});
+var enrollSchema = external_exports.object({
+  identifier: external_exports.string().trim().min(3, "Enter a student email or student ID.").max(255)
+});
+var createGroupSchema = external_exports.object({
+  name: external_exports.string().trim().min(2, "Group name must be at least 2 characters.").max(120),
+  description: external_exports.string().trim().max(500).optional().default("")
+});
+var createCourseAssignmentSchema = external_exports.object({
+  title: external_exports.string().trim().min(3, "Title must be at least 3 characters.").max(180),
+  description: external_exports.string().trim().min(10, "Add a brief description (at least 10 characters).").max(4e3),
+  dueDate: external_exports.string().datetime({ offset: true, message: "Provide a valid ISO due date." }),
+  onedriveUrl: external_exports.string().trim().url("Enter a valid OneDrive submission URL.").refine(isSafeSubmissionUrl, "Link must use http:// or https://."),
+  submissionType: external_exports.enum(["individual", "group"]).default("individual"),
+  targetScope: external_exports.enum(["all", "groups"]).default("all"),
+  targetGroupIds: external_exports.array(external_exports.string().uuid()).optional().default([])
+}).refine((data) => data.targetScope === "all" || data.targetGroupIds.length > 0, {
+  message: "Select at least one group when targeting specific groups.",
+  path: ["targetGroupIds"]
+});
+var trackingQuerySchema = external_exports.object({
+  assignmentId: external_exports.string().uuid().optional(),
+  groupId: external_exports.string().uuid().optional(),
+  status: external_exports.enum(["all", "pending", "submitted", "acknowledged", "overdue"]).optional().default("all")
+});
+var searchQuerySchema = external_exports.object({
+  q: external_exports.string().trim().max(120).optional().default("")
+});
+var coursesRouter = (0, import_express2.Router)();
+coursesRouter.use(requireAuth);
+async function queryCourseTracking(courseId, filters) {
+  const conditions = [];
+  const params = [courseId];
+  if (filters.assignmentId) {
+    params.push(filters.assignmentId);
+    conditions.push(`rows.assignment_id = $${params.length}`);
+  }
+  if (filters.groupId) {
+    params.push(filters.groupId);
+    conditions.push(`rows.group_id = $${params.length}`);
+  }
+  if (filters.status === "overdue") {
+    conditions.push(`rows.is_overdue = TRUE`);
+  } else if (filters.status !== "all") {
+    params.push(filters.status);
+    conditions.push(`rows.computed_status = $${params.length}`);
+  }
+  const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
+  const baseCte = `
+    WITH base AS (
+      SELECT
+        a.id AS assignment_id,
+        a.title AS assignment_title,
+        a.due_date,
+        a.submission_type,
+        u.id AS student_id,
+        u.student_id AS student_code,
+        u.full_name AS student_name,
+        u.email AS student_email,
+        u.avatar_color,
+        sg.group_id,
+        sg.group_name,
+        sg.group_code,
+        sg.leader_id,
+        sg.joined_at,
+        COALESCE(s.status, 'pending') AS computed_status,
+        s.submitted_by,
+        su.full_name AS submitted_by_name,
+        s.submitted_at,
+        s.acknowledged_by,
+        au.full_name AS acknowledged_by_name,
+        s.acknowledged_at,
+        COALESCE(s.note, '') AS note,
+        (a.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS is_overdue,
+        (s.submitted_at IS NOT NULL AND s.submitted_at > a.due_date) AS is_late,
+        (a.submission_type = 'group' AND s.acknowledged_at IS NOT NULL AND sg.joined_at IS NOT NULL AND sg.joined_at > s.acknowledged_at) AS joined_after_ack
+      FROM assignments a
+      JOIN course_enrollments ce ON ce.course_id = a.course_id
+      JOIN users u ON u.id = ce.student_id
+      LEFT JOIN LATERAL (
+        SELECT g.id AS group_id, g.name AS group_name, g.code AS group_code,
+               g.leader_id, gm.joined_at
+        FROM group_members gm
+        JOIN groups g ON g.id = gm.group_id
+        WHERE gm.course_id = a.course_id AND gm.user_id = u.id AND gm.status = 'active'
+        LIMIT 1
+      ) sg ON TRUE
+      LEFT JOIN submissions s
+        ON s.assignment_id = a.id
+       AND (
+         (a.submission_type = 'individual' AND s.student_id = u.id)
+         OR (a.submission_type = 'group' AND sg.group_id IS NOT NULL AND s.group_id = sg.group_id)
+       )
+      LEFT JOIN users su ON su.id = s.submitted_by
+      LEFT JOIN users au ON au.id = s.acknowledged_by
+      WHERE a.course_id = $1
+        AND (
+          a.target_scope = 'all'
+          OR (
+            sg.group_id IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM assignment_target_groups atg
+              WHERE atg.assignment_id = a.id AND atg.group_id = sg.group_id
+            )
+          )
+        )
+    )
+  `;
+  const [rowsRes, countsRes] = await Promise.all([
+    pool.query(
+      `${baseCte}
+       SELECT * FROM base rows
+       ${whereClause}
+       ORDER BY rows.due_date ASC, rows.assignment_title ASC, rows.group_name ASC NULLS LAST, rows.student_name ASC
+       LIMIT 500`,
+      params
+    ),
+    pool.query(
+      `${baseCte}
+       SELECT
+         COUNT(*) AS total,
+         COUNT(*) FILTER (WHERE computed_status = 'acknowledged') AS acknowledged,
+         COUNT(*) FILTER (WHERE computed_status = 'submitted') AS submitted,
+         COUNT(*) FILTER (WHERE computed_status = 'pending') AS pending,
+         COUNT(*) FILTER (WHERE is_overdue = TRUE) AS overdue
+       FROM base
+       ${filters.assignmentId ? "WHERE assignment_id = $2" : ""}`,
+      filters.assignmentId ? [courseId, filters.assignmentId] : [courseId]
+    )
+  ]);
+  const c = countsRes.rows[0];
+  return {
+    counts: {
+      total: Number(c.total),
+      acknowledged: Number(c.acknowledged),
+      submitted: Number(c.submitted),
+      pending: Number(c.pending),
+      overdue: Number(c.overdue)
+    },
+    rows: rowsRes.rows.map((r) => ({
+      assignmentId: r.assignment_id,
+      assignmentTitle: r.assignment_title,
+      dueDate: r.due_date,
+      submissionType: r.submission_type,
+      studentId: r.student_id,
+      studentCode: r.student_code,
+      studentName: r.student_name,
+      studentEmail: r.student_email,
+      avatarColor: r.avatar_color,
+      groupId: r.group_id,
+      groupName: r.group_name,
+      groupCode: r.group_code,
+      isGroupLeader: Boolean(r.leader_id && r.leader_id === r.student_id),
+      status: r.computed_status,
+      submittedByName: r.submitted_by_name,
+      submittedAt: r.submitted_at,
+      acknowledgedByName: r.acknowledged_by_name,
+      acknowledgedAt: r.acknowledged_at,
+      note: r.note,
+      isOverdue: r.is_overdue,
+      isLate: r.is_late,
+      joinedAfterAck: r.joined_after_ack
+    }))
+  };
+}
+async function loadCourseAssignments(courseId, userId, role) {
+  if (role === "admin") {
+    const res2 = await pool.query(
+      `SELECT a.id, a.course_id, a.title, a.description, a.due_date, a.onedrive_url,
+              a.submission_type, a.target_scope, a.created_at, a.updated_at,
+              COALESCE(
+                (SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'code', g.code) ORDER BY g.name)
+                 FROM assignment_target_groups atg
+                 JOIN groups g ON g.id = atg.group_id
+                 WHERE atg.assignment_id = a.id),
+                '[]'::json
+              ) AS target_groups,
+              CASE
+                WHEN a.submission_type = 'individual' AND a.target_scope = 'all'
+                  THEN (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = a.course_id)
+                WHEN a.submission_type = 'individual' AND a.target_scope = 'groups'
+                  THEN (SELECT COUNT(DISTINCT gm.user_id)
+                        FROM assignment_target_groups atg
+                        JOIN group_members gm ON gm.group_id = atg.group_id AND gm.status = 'active'
+                        WHERE atg.assignment_id = a.id)
+                WHEN a.submission_type = 'group' AND a.target_scope = 'all'
+                  THEN (SELECT COUNT(*) FROM groups g WHERE g.course_id = a.course_id)
+                ELSE (SELECT COUNT(*) FROM assignment_target_groups atg WHERE atg.assignment_id = a.id)
+              END AS expected_count,
+              (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'acknowledged') AS acknowledged_count,
+              (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'submitted') AS submitted_count,
+              EXISTS (SELECT 1 FROM submissions s WHERE s.assignment_id = a.id) AS has_submissions
+       FROM assignments a
+       WHERE a.course_id = $1
+       ORDER BY a.due_date ASC`,
+      [courseId]
+    );
+    return res2.rows.map((r) => {
+      const expected = Number(r.expected_count);
+      const acknowledged = Number(r.acknowledged_count);
+      const submitted = Number(r.submitted_count);
+      const isPastDue = new Date(r.due_date).getTime() < Date.now();
+      return {
+        id: r.id,
+        courseId: r.course_id,
+        title: r.title,
+        description: r.description,
+        dueDate: r.due_date,
+        onedriveUrl: r.onedrive_url,
+        submissionType: r.submission_type,
+        targetScope: r.target_scope,
+        targetGroups: r.target_groups,
+        createdAt: r.created_at,
+        updatedAt: r.updated_at,
+        isOverdue: isPastDue && acknowledged < expected,
+        hasSubmissions: r.has_submissions,
+        stats: {
+          expectedCount: expected,
+          acknowledgedCount: acknowledged,
+          submittedCount: submitted,
+          pendingCount: Math.max(0, expected - acknowledged - submitted),
+          overdueCount: isPastDue ? Math.max(0, expected - acknowledged) : 0
+        }
+      };
+    });
+  }
+  const res = await pool.query(
+    `WITH my_group AS (
+       SELECT g.id, g.name, g.leader_id, lu.full_name AS leader_name
+       FROM group_members gm
+       JOIN groups g ON g.id = gm.group_id
+       JOIN users lu ON lu.id = g.leader_id
+       WHERE gm.course_id = $1 AND gm.user_id = $2 AND gm.status = 'active'
+       LIMIT 1
+     )
+     SELECT a.id, a.course_id, a.title, a.description, a.due_date, a.onedrive_url,
+            a.submission_type, a.target_scope, a.created_at,
+            COALESCE(
+              (SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'code', g.code) ORDER BY g.name)
+               FROM assignment_target_groups atg
+               JOIN groups g ON g.id = atg.group_id
+               WHERE atg.assignment_id = a.id),
+              '[]'::json
+            ) AS target_groups,
+            mg.id AS my_group_id,
+            mg.name AS my_group_name,
+            mg.leader_id AS my_group_leader_id,
+            mg.leader_name,
+            s.status AS sub_status,
+            su.full_name AS submitted_by_name,
+            s.submitted_at,
+            au.full_name AS acknowledged_by_name,
+            s.acknowledged_at,
+            s.note
+     FROM assignments a
+     LEFT JOIN my_group mg ON TRUE
+     LEFT JOIN submissions s
+       ON s.assignment_id = a.id
+      AND (
+        (a.submission_type = 'individual' AND s.student_id = $2)
+        OR (a.submission_type = 'group' AND mg.id IS NOT NULL AND s.group_id = mg.id)
+      )
+     LEFT JOIN users su ON su.id = s.submitted_by
+     LEFT JOIN users au ON au.id = s.acknowledged_by
+     WHERE a.course_id = $1
+       AND (
+         a.target_scope = 'all'
+         OR (
+           mg.id IS NOT NULL
+           AND EXISTS (
+             SELECT 1 FROM assignment_target_groups atg
+             WHERE atg.assignment_id = a.id AND atg.group_id = mg.id
+           )
+         )
+       )
+     ORDER BY a.due_date ASC`,
+    [courseId, userId]
+  );
+  return res.rows.map((r) => {
+    const status = r.sub_status ?? "pending";
+    const isPastDue = new Date(r.due_date).getTime() < Date.now();
+    const isLeader = Boolean(r.my_group_leader_id && r.my_group_leader_id === userId);
+    const needsGroup = r.submission_type === "group" && !r.my_group_id;
+    return {
+      id: r.id,
+      courseId: r.course_id,
+      title: r.title,
+      description: r.description,
+      dueDate: r.due_date,
+      onedriveUrl: r.onedrive_url,
+      submissionType: r.submission_type,
+      targetScope: r.target_scope,
+      targetGroups: r.target_groups,
+      createdAt: r.created_at,
+      myStatus: status,
+      isOverdue: isPastDue && status !== "acknowledged",
+      isLate: Boolean(r.submitted_at && new Date(r.submitted_at).getTime() > new Date(r.due_date).getTime()),
+      needsGroup,
+      waitingForLeaderName: r.submission_type === "group" && status === "submitted" && !isLeader ? r.leader_name : null,
+      mySubmission: r.sub_status ? {
+        status: r.sub_status,
+        submittedByName: r.submitted_by_name ?? "",
+        submittedAt: r.submitted_at,
+        acknowledgedByName: r.acknowledged_by_name,
+        acknowledgedAt: r.acknowledged_at,
+        note: r.note ?? ""
+      } : null
+    };
+  });
+}
+coursesRouter.get(
+  "/",
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+    if (user.role === "admin") {
+      const coursesRes = await pool.query(
+        `SELECT c.id, c.code, c.title, c.description, c.created_at,
+                (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = c.id) AS student_count,
+                (SELECT COUNT(*) FROM assignments a WHERE a.course_id = c.id) AS assignment_count,
+                (SELECT COUNT(*) FROM groups g WHERE g.course_id = c.id) AS group_count
+         FROM courses c
+         WHERE c.professor_id = $1
+         ORDER BY c.code ASC`,
+        [user.id]
+      );
+      const courses2 = await Promise.all(
+        coursesRes.rows.map(async (c) => {
+          const { counts } = await queryCourseTracking(c.id, { status: "all" });
+          const completionRate = counts.total > 0 ? Math.round(counts.acknowledged / counts.total * 100) : 0;
+          return {
+            id: c.id,
+            code: c.code,
+            title: c.title,
+            description: c.description,
+            createdAt: c.created_at,
+            professorName: user.fullName,
+            studentCount: Number(c.student_count),
+            assignmentCount: Number(c.assignment_count),
+            groupCount: Number(c.group_count),
+            breakdown: counts,
+            completionRate
+          };
+        })
+      );
+      const overall = courses2.reduce(
+        (acc, c) => ({
+          courses: acc.courses + 1,
+          students: acc.students + c.studentCount,
+          assignments: acc.assignments + c.assignmentCount,
+          acknowledged: acc.acknowledged + c.breakdown.acknowledged,
+          submitted: acc.submitted + c.breakdown.submitted,
+          pending: acc.pending + c.breakdown.pending,
+          overdue: acc.overdue + c.breakdown.overdue,
+          totalSlots: acc.totalSlots + c.breakdown.total
+        }),
+        { courses: 0, students: 0, assignments: 0, acknowledged: 0, submitted: 0, pending: 0, overdue: 0, totalSlots: 0 }
+      );
+      res.json({
+        courses: courses2,
+        summary: {
+          ...overall,
+          overallCompletionRate: overall.totalSlots > 0 ? Math.round(overall.acknowledged / overall.totalSlots * 100) : 0
+        }
+      });
+      return;
+    }
+    const enrolledRes = await pool.query(
+      `SELECT c.id, c.code, c.title, c.description, u.full_name AS professor_name, c.created_at,
+              mg.id AS my_group_id, mg.name AS my_group_name, mg.code AS my_group_code,
+              mg.member_role AS my_role,
+              (SELECT COUNT(*) FROM group_members inv
+               WHERE inv.course_id = c.id AND inv.user_id = $1 AND inv.status = 'invited') AS pending_invites
+       FROM course_enrollments ce
+       JOIN courses c ON c.id = ce.course_id
+       JOIN users u ON u.id = c.professor_id
+       LEFT JOIN LATERAL (
+         SELECT g.id, g.name, g.code, gm.member_role
+         FROM group_members gm
+         JOIN groups g ON g.id = gm.group_id
+         WHERE gm.course_id = c.id AND gm.user_id = $1 AND gm.status = 'active'
+         LIMIT 1
+       ) mg ON TRUE
+       WHERE ce.student_id = $1
+       ORDER BY c.code ASC`,
+      [user.id]
+    );
+    const courses = await Promise.all(
+      enrolledRes.rows.map(async (c) => {
+        const list = await loadCourseAssignments(c.id, user.id, "student");
+        const total = list.length;
+        const acknowledged = list.filter((a) => a.myStatus === "acknowledged").length;
+        const submitted = list.filter((a) => a.myStatus === "submitted").length;
+        const overdue = list.filter((a) => a.isOverdue).length;
+        const pending = Math.max(0, total - acknowledged - submitted);
+        const upcoming = list.find((a) => a.myStatus !== "acknowledged") ?? null;
+        return {
+          id: c.id,
+          code: c.code,
+          title: c.title,
+          description: c.description,
+          professorName: c.professor_name,
+          createdAt: c.created_at,
+          myGroup: c.my_group_id ? { id: c.my_group_id, name: c.my_group_name, code: c.my_group_code, myRole: c.my_role } : null,
+          pendingInviteCount: Number(c.pending_invites),
+          totalAssignments: total,
+          acknowledgedCount: acknowledged,
+          submittedCount: submitted,
+          pendingCount: pending,
+          overdueCount: overdue,
+          progressPct: total > 0 ? Math.round(acknowledged / total * 100) : 0,
+          nextDueAssignment: upcoming ? {
+            id: upcoming.id,
+            title: upcoming.title,
+            dueDate: upcoming.dueDate,
+            submissionType: upcoming.submissionType,
+            myStatus: upcoming.myStatus,
+            isOverdue: upcoming.isOverdue
+          } : null
+        };
+      })
+    );
+    res.json({ courses });
+  })
+);
+coursesRouter.post(
+  "/",
+  requireRole("admin"),
+  validate({ body: createCourseSchema }),
+  asyncHandler(async (req, res) => {
+    const user = req.user;
+    const { code, title, description } = req.body;
+    const result = await pool.query(
+      `INSERT INTO courses (code, title, description, professor_id)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, code, title, description, created_at`,
+      [code, title, description, user.id]
+    );
+    const row = result.rows[0];
+    res.status(201).json({
+      course: {
+        id: row.id,
+        code: row.code,
+        title: row.title,
+        description: row.description,
+        professorName: user.fullName,
+        createdAt: row.created_at,
+        studentCount: 0,
+        assignmentCount: 0,
+        groupCount: 0
+      }
+    });
+  })
+);
+coursesRouter.get(
+  "/:id",
+  validate({ params: uuidParamSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    const user = req.user;
+    if (user.role === "admin") {
+      await assertProfessorOwnsCourse(user.id, courseId);
+    } else {
+      await assertStudentEnrolled(user.id, courseId);
+    }
+    const courseRes = await pool.query(
+      `SELECT c.id, c.code, c.title, c.description, c.professor_id, u.full_name AS professor_name,
+              c.created_at,
+              (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = c.id) AS student_count,
+              (SELECT COUNT(*) FROM groups g WHERE g.course_id = c.id) AS group_count
+       FROM courses c
+       JOIN users u ON u.id = c.professor_id
+       WHERE c.id = $1`,
+      [courseId]
+    );
+    const c = courseRes.rows[0];
+    const assignments = await loadCourseAssignments(courseId, user.id, user.role);
+    const groupsRes = await pool.query(
+      `SELECT g.id, g.name, g.code, g.description, g.leader_id, lu.full_name AS leader_name,
+              COUNT(gm.id) FILTER (WHERE gm.status = 'active') AS active_count,
+              COUNT(gm.id) FILTER (WHERE gm.status = 'invited') AS invited_count,
+              MAX(gm.status) FILTER (WHERE gm.user_id = $2) AS my_status,
+              MAX(gm.member_role) FILTER (WHERE gm.user_id = $2) AS my_role
+       FROM groups g
+       JOIN users lu ON lu.id = g.leader_id
+       LEFT JOIN group_members gm ON gm.group_id = g.id
+       WHERE g.course_id = $1
+       GROUP BY g.id, lu.full_name
+       ORDER BY g.name ASC`,
+      [courseId, user.id]
+    );
+    const groups = groupsRes.rows.map((g) => ({
+      id: g.id,
+      courseId,
+      name: g.name,
+      code: g.code,
+      description: g.description,
+      leaderId: g.leader_id,
+      leaderName: g.leader_name,
+      activeMemberCount: Number(g.active_count),
+      invitedMemberCount: Number(g.invited_count),
+      myStatus: g.my_status,
+      myRole: g.my_role
+    }));
+    const studentAckCount = user.role === "student" ? assignments.filter((a) => a.myStatus === "acknowledged").length : 0;
+    res.json({
+      course: {
+        id: c.id,
+        code: c.code,
+        title: c.title,
+        description: c.description,
+        professorId: c.professor_id,
+        professorName: c.professor_name,
+        createdAt: c.created_at,
+        studentCount: Number(c.student_count),
+        groupCount: Number(c.group_count),
+        assignmentCount: assignments.length,
+        progressPct: user.role === "student" && assignments.length > 0 ? Math.round(studentAckCount / assignments.length * 100) : 0
+      },
+      assignments,
+      groups: user.role === "admin" ? groups : groups.filter((g) => g.myStatus === "active" || g.myStatus === "invited")
+    });
+  })
+);
+coursesRouter.delete(
+  "/:id",
+  requireRole("admin"),
+  validate({ params: uuidParamSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    await assertProfessorOwnsCourse(req.user.id, courseId);
+    await pool.query("DELETE FROM courses WHERE id = $1", [courseId]);
+    res.json({ deleted: true });
+  })
+);
+coursesRouter.post(
+  "/:id/enroll",
+  requireRole("admin"),
+  validate({ params: uuidParamSchema, body: enrollSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    await assertProfessorOwnsCourse(req.user.id, courseId);
+    const { identifier } = req.body;
+    const normalized = identifier.toLowerCase();
+    const studentRes = await pool.query(
+      `SELECT id, student_id, full_name, email, avatar_color
+       FROM users
+       WHERE role = 'student' AND (lower(email) = $1 OR lower(student_id) = $1)`,
+      [normalized]
+    );
+    const student = studentRes.rows[0];
+    if (!student) {
+      throw new HttpError(404, "No student found with that email or student ID.", "STUDENT_NOT_FOUND");
+    }
+    await pool.query(
+      `INSERT INTO course_enrollments (course_id, student_id)
+       VALUES ($1, $2)
+       ON CONFLICT (course_id, student_id) DO NOTHING`,
+      [courseId, student.id]
+    );
+    res.status(201).json({
+      student: {
+        id: student.id,
+        studentId: student.student_id,
+        fullName: student.full_name,
+        email: student.email,
+        avatarColor: student.avatar_color
+      }
+    });
+  })
+);
+coursesRouter.get(
+  "/:id/students",
+  validate({ params: uuidParamSchema, query: searchQuerySchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    const user = req.user;
+    if (user.role === "admin") {
+      await assertProfessorOwnsCourse(user.id, courseId);
+    } else {
+      await assertStudentEnrolled(user.id, courseId);
+    }
+    const q = req.query.q;
+    const like = `%${escapeLikePattern(q.toLowerCase())}%`;
+    const resRows = await pool.query(
+      `SELECT u.id, u.student_id, u.full_name, u.email, u.avatar_color,
+              (SELECT g.name FROM group_members gm
+               JOIN groups g ON g.id = gm.group_id
+               WHERE gm.course_id = $1 AND gm.user_id = u.id AND gm.status = 'active'
+               LIMIT 1) AS group_name
+       FROM course_enrollments ce
+       JOIN users u ON u.id = ce.student_id
+       WHERE ce.course_id = $1
+         AND (
+           $2 = '%%'
+           OR lower(u.full_name) LIKE $2 ESCAPE '\\'
+           OR lower(u.email) LIKE $2 ESCAPE '\\'
+           OR lower(u.student_id) LIKE $2 ESCAPE '\\'
+         )
+       ORDER BY u.full_name ASC
+       LIMIT 40`,
+      [courseId, like]
+    );
+    res.json({
+      students: resRows.rows.map((r) => ({
+        id: r.id,
+        studentId: r.student_id,
+        fullName: r.full_name,
+        email: r.email,
+        avatarColor: r.avatar_color,
+        groupName: r.group_name
+      }))
+    });
+  })
+);
+coursesRouter.get(
+  "/:id/assignments",
+  validate({ params: uuidParamSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    const user = req.user;
+    if (user.role === "admin") await assertProfessorOwnsCourse(user.id, courseId);
+    else await assertStudentEnrolled(user.id, courseId);
+    const assignments = await loadCourseAssignments(courseId, user.id, user.role);
+    res.json({ assignments });
+  })
+);
+coursesRouter.post(
+  "/:id/assignments",
+  requireRole("admin"),
+  validate({ params: uuidParamSchema, body: createCourseAssignmentSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    const user = req.user;
+    await assertProfessorOwnsCourse(user.id, courseId);
+    const body = req.body;
+    const uniqueGroupIds = Array.from(new Set(body.targetGroupIds));
+    if (body.targetScope === "groups" && uniqueGroupIds.length > 0) {
+      const valid = await pool.query(
+        "SELECT id FROM groups WHERE course_id = $1 AND id = ANY($2::uuid[])",
+        [courseId, uniqueGroupIds]
+      );
+      if (valid.rowCount !== uniqueGroupIds.length) {
+        throw new HttpError(400, "Every target group must belong to this course.", "INVALID_TARGET_GROUP");
+      }
+    }
+    const created = await withTransaction(async (client) => {
+      const insert = await client.query(
+        `INSERT INTO assignments (course_id, title, description, due_date, onedrive_url, submission_type, target_scope, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id, course_id, title, description, due_date, onedrive_url, submission_type, target_scope, created_at, updated_at`,
+        [
+          courseId,
+          body.title,
+          body.description,
+          body.dueDate,
+          body.onedriveUrl,
+          body.submissionType,
+          body.targetScope,
+          user.id
+        ]
+      );
+      const asgn = insert.rows[0];
+      if (body.targetScope === "groups") {
+        for (const gid of uniqueGroupIds) {
+          await client.query(
+            "INSERT INTO assignment_target_groups (assignment_id, group_id) VALUES ($1, $2)",
+            [asgn.id, gid]
+          );
+        }
+      }
+      return asgn;
+    });
+    res.status(201).json({
+      assignment: {
+        id: created.id,
+        courseId: created.course_id,
+        title: created.title,
+        description: created.description,
+        dueDate: created.due_date,
+        onedriveUrl: created.onedrive_url,
+        submissionType: created.submission_type,
+        targetScope: created.target_scope,
+        createdAt: created.created_at,
+        updatedAt: created.updated_at
+      }
+    });
+  })
+);
+coursesRouter.get(
+  "/:id/groups",
+  validate({ params: uuidParamSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    const user = req.user;
+    if (user.role === "admin") await assertProfessorOwnsCourse(user.id, courseId);
+    else await assertStudentEnrolled(user.id, courseId);
+    const groupsRes = await pool.query(
+      `SELECT g.id, g.name, g.code, g.description, g.leader_id, lu.full_name AS leader_name,
+              g.created_at,
+              gm.member_role AS my_role,
+              gm.status AS my_status
+       FROM groups g
+       JOIN users lu ON lu.id = g.leader_id
+       LEFT JOIN group_members gm ON gm.group_id = g.id AND gm.user_id = $2
+       WHERE g.course_id = $1
+       ORDER BY (gm.status = 'invited') DESC, (gm.status = 'active') DESC, g.name ASC`,
+      [courseId, user.id]
+    );
+    const groupIds = groupsRes.rows.map((g) => g.id);
+    const membersByGroup = /* @__PURE__ */ new Map();
+    if (groupIds.length > 0) {
+      const mRes = await pool.query(
+        `SELECT gm.group_id, u.id AS user_id, u.student_id, u.full_name, u.email,
+                u.avatar_color, gm.member_role, gm.status, gm.joined_at
+         FROM group_members gm
+         JOIN users u ON u.id = gm.user_id
+         WHERE gm.group_id = ANY($1::uuid[])
+         ORDER BY (gm.member_role = 'leader') DESC, (gm.status = 'active') DESC, u.full_name ASC`,
+        [groupIds]
+      );
+      for (const m of mRes.rows) {
+        const list = membersByGroup.get(m.group_id) ?? [];
+        list.push({
+          id: m.user_id,
+          studentId: m.student_id,
+          fullName: m.full_name,
+          email: m.email,
+          avatarColor: m.avatar_color,
+          memberRole: m.member_role,
+          status: m.status,
+          joinedAt: m.joined_at
+        });
+        membersByGroup.set(m.group_id, list);
+      }
+    }
+    res.json({
+      groups: groupsRes.rows.map((g) => {
+        const members = membersByGroup.get(g.id) ?? [];
+        return {
+          id: g.id,
+          courseId,
+          name: g.name,
+          code: g.code,
+          description: g.description,
+          leaderId: g.leader_id,
+          leaderName: g.leader_name,
+          createdAt: g.created_at,
+          myRole: g.my_role ?? void 0,
+          myStatus: g.my_status ?? void 0,
+          activeMemberCount: members.filter((m) => m.status === "active").length,
+          invitedMemberCount: members.filter((m) => m.status === "invited").length,
+          members
+        };
+      })
+    });
+  })
+);
+coursesRouter.post(
+  "/:id/groups",
+  requireRole("student"),
+  validate({ params: uuidParamSchema, body: createGroupSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    const user = req.user;
+    const { name, description } = req.body;
+    await assertStudentEnrolled(user.id, courseId);
+    const existingActive = await pool.query(
+      `SELECT 1 FROM group_members WHERE course_id = $1 AND user_id = $2 AND status = 'active'`,
+      [courseId, user.id]
+    );
+    if (existingActive.rowCount) {
+      throw new HttpError(
+        409,
+        "You already belong to an active group in this course.",
+        "ALREADY_IN_COURSE_GROUP"
+      );
+    }
+    const created = await withTransaction(async (client) => {
+      let code = generateGroupCode();
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const clash = await client.query("SELECT 1 FROM groups WHERE code = $1", [code]);
+        if (!clash.rowCount) break;
+        code = generateGroupCode();
+      }
+      const gRes = await client.query(
+        `INSERT INTO groups (course_id, name, code, description, created_by, leader_id)
+         VALUES ($1, $2, $3, $4, $5, $5)
+         RETURNING id, name, code, description, created_at`,
+        [courseId, name, code, description, user.id]
+      );
+      const group = gRes.rows[0];
+      await client.query(
+        `INSERT INTO group_members (group_id, course_id, user_id, member_role, status, invited_by, joined_at)
+         VALUES ($1, $2, $3, 'leader', 'active', $3, NOW())`,
+        [group.id, courseId, user.id]
+      );
+      return group;
+    });
+    res.status(201).json({
+      group: {
+        id: created.id,
+        courseId,
+        name: created.name,
+        code: created.code,
+        description: created.description,
+        leaderId: user.id,
+        leaderName: user.fullName,
+        createdAt: created.created_at,
+        myRole: "leader",
+        myStatus: "active",
+        activeMemberCount: 1,
+        invitedMemberCount: 0,
+        members: [
+          {
+            id: user.id,
+            studentId: user.studentId,
+            fullName: user.fullName,
+            email: user.email,
+            avatarColor: user.avatarColor,
+            memberRole: "leader",
+            status: "active",
+            joinedAt: created.created_at
+          }
+        ]
+      }
+    });
+  })
+);
+coursesRouter.get(
+  "/:id/tracking",
+  requireRole("admin"),
+  validate({ params: uuidParamSchema, query: trackingQuerySchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    await assertProfessorOwnsCourse(req.user.id, courseId);
+    const { assignmentId, groupId, status } = req.query;
+    const result = await queryCourseTracking(courseId, { assignmentId, groupId, status });
+    res.json(result);
+  })
+);
+coursesRouter.get(
+  "/:id/analytics",
+  requireRole("admin"),
+  validate({ params: uuidParamSchema }),
+  asyncHandler(async (req, res) => {
+    const { id: courseId } = req.params;
+    await assertProfessorOwnsCourse(req.user.id, courseId);
+    const [assignments, tracking, groupsRes] = await Promise.all([
+      loadCourseAssignments(courseId, req.user.id, "admin"),
+      queryCourseTracking(courseId, { status: "all" }),
+      pool.query(
+        `SELECT g.id, g.name, g.code, lu.full_name AS leader_name,
+                COUNT(gm.id) FILTER (WHERE gm.status = 'active') AS member_count
+         FROM groups g
+         JOIN users lu ON lu.id = g.leader_id
+         LEFT JOIN group_members gm ON gm.group_id = g.id
+         WHERE g.course_id = $1
+         GROUP BY g.id, lu.full_name
+         ORDER BY g.name ASC`,
+        [courseId]
+      )
+    ]);
+    const groupPerformance = groupsRes.rows.map((g) => {
+      const grpRows = tracking.rows.filter((r) => r.groupId === g.id);
+      const expected = grpRows.length;
+      const acknowledged = grpRows.filter((r) => r.status === "acknowledged").length;
+      const submitted = grpRows.filter((r) => r.status === "submitted").length;
+      const overdue = grpRows.filter((r) => r.isOverdue).length;
+      return {
+        id: g.id,
+        name: g.name,
+        code: g.code,
+        leaderName: g.leader_name,
+        memberCount: Number(g.member_count),
+        expected,
+        acknowledged,
+        submitted,
+        pending: Math.max(0, expected - acknowledged - submitted),
+        overdue,
+        completionRate: expected > 0 ? Math.round(acknowledged / expected * 100) : 0
+      };
+    });
+    res.json({
+      summary: {
+        ...tracking.counts,
+        overallCompletionRate: tracking.counts.total > 0 ? Math.round(tracking.counts.acknowledged / tracking.counts.total * 100) : 0
+      },
+      assignmentCompletion: assignments,
+      groupPerformance
+    });
   })
 );
 
 // src/modules/students/students.routes.ts
-var import_express2 = __toESM(require_express2(), 1);
+var import_express3 = __toESM(require_express2(), 1);
 var searchSchema = external_exports.object({
   q: external_exports.string().trim().max(120).optional().default("")
 });
-var studentsRouter = (0, import_express2.Router)();
+var studentsRouter = (0, import_express3.Router)();
 studentsRouter.use(requireAuth);
 studentsRouter.get(
   "/search",
@@ -41550,8 +42961,12 @@ studentsRouter.get(
 );
 
 // src/modules/groups/groups.routes.ts
-var import_express3 = __toESM(require_express2(), 1);
-var createGroupSchema = external_exports.object({
+var import_express4 = __toESM(require_express2(), 1);
+var listQuerySchema = external_exports.object({
+  courseId: external_exports.string().uuid().optional()
+});
+var createGroupSchema2 = external_exports.object({
+  courseId: external_exports.string().uuid("Select a course for this group."),
   name: external_exports.string().trim().min(2, "Group name must be at least 2 characters.").max(120),
   description: external_exports.string().trim().max(500).optional().default("")
 });
@@ -41566,32 +42981,42 @@ var memberParamsSchema = external_exports.object({
 var respondInviteSchema = external_exports.object({
   decision: external_exports.enum(["accept", "decline"])
 });
-var groupsRouter = (0, import_express3.Router)();
+var groupsRouter = (0, import_express4.Router)();
 groupsRouter.use(requireAuth);
 groupsRouter.get(
   "/",
+  validate({ query: listQuerySchema }),
   asyncHandler(async (req, res) => {
     const user = req.user;
+    const { courseId } = req.query;
     if (user.role === "admin") {
+      if (courseId) await assertProfessorOwnsCourse(user.id, courseId);
       const result = await pool.query(
-        `SELECT g.id, g.name, g.code, g.description, g.created_at,
-                u.full_name AS created_by_name,
+        `SELECT g.id, g.course_id, c.code AS course_code, g.name, g.code, g.description,
+                g.leader_id, lu.full_name AS leader_name, g.created_at,
                 COUNT(gm.id) FILTER (WHERE gm.status = 'active') AS active_count,
                 COUNT(gm.id) FILTER (WHERE gm.status = 'invited') AS invited_count
          FROM groups g
-         JOIN users u ON u.id = g.created_by
+         JOIN courses c ON c.id = g.course_id
+         JOIN users lu ON lu.id = g.leader_id
          LEFT JOIN group_members gm ON gm.group_id = g.id
-         GROUP BY g.id, u.full_name
-         ORDER BY g.created_at DESC`
+         WHERE c.professor_id = $1
+           AND ($2::uuid IS NULL OR g.course_id = $2)
+         GROUP BY g.id, c.code, lu.full_name
+         ORDER BY c.code ASC, g.name ASC`,
+        [user.id, courseId ?? null]
       );
       res.json({
         groups: result.rows.map((r) => ({
           id: r.id,
+          courseId: r.course_id,
+          courseCode: r.course_code,
           name: r.name,
           code: r.code,
           description: r.description,
+          leaderId: r.leader_id,
+          leaderName: r.leader_name,
           createdAt: r.created_at,
-          createdByName: r.created_by_name,
           activeMemberCount: Number(r.active_count),
           invitedMemberCount: Number(r.invited_count),
           members: []
@@ -41599,14 +43024,19 @@ groupsRouter.get(
       });
       return;
     }
+    if (courseId) await assertStudentEnrolled(user.id, courseId);
     const groupRows = await pool.query(
-      `SELECT g.id, g.name, g.code, g.description, g.created_at,
-              gm.member_role AS my_role, gm.status AS my_status
+      `SELECT g.id, g.course_id, c.code AS course_code, c.title AS course_title,
+              g.name, g.code, g.description, g.leader_id, lu.full_name AS leader_name,
+              g.created_at, gm.member_role AS my_role, gm.status AS my_status
        FROM groups g
+       JOIN courses c ON c.id = g.course_id
+       JOIN users lu ON lu.id = g.leader_id
        JOIN group_members gm ON gm.group_id = g.id
        WHERE gm.user_id = $1
-       ORDER BY (gm.status = 'invited') DESC, g.created_at DESC`,
-      [user.id]
+         AND ($2::uuid IS NULL OR g.course_id = $2)
+       ORDER BY (gm.status = 'invited') DESC, c.code ASC, g.name ASC`,
+      [user.id, courseId ?? null]
     );
     const groupIds = groupRows.rows.map((g) => g.id);
     const membersByGroup = /* @__PURE__ */ new Map();
@@ -41640,9 +43070,14 @@ groupsRouter.get(
         const members = membersByGroup.get(g.id) ?? [];
         return {
           id: g.id,
+          courseId: g.course_id,
+          courseCode: g.course_code,
+          courseTitle: g.course_title,
           name: g.name,
           code: g.code,
           description: g.description,
+          leaderId: g.leader_id,
+          leaderName: g.leader_name,
           createdAt: g.created_at,
           myRole: g.my_role,
           myStatus: g.my_status,
@@ -41657,10 +43092,22 @@ groupsRouter.get(
 groupsRouter.post(
   "/",
   requireRole("student"),
-  validate({ body: createGroupSchema }),
+  validate({ body: createGroupSchema2 }),
   asyncHandler(async (req, res) => {
     const user = req.user;
-    const { name, description } = req.body;
+    const { courseId, name, description } = req.body;
+    await assertStudentEnrolled(user.id, courseId);
+    const existingActive = await pool.query(
+      `SELECT 1 FROM group_members WHERE course_id = $1 AND user_id = $2 AND status = 'active'`,
+      [courseId, user.id]
+    );
+    if (existingActive.rowCount) {
+      throw new HttpError(
+        409,
+        "You already belong to an active group in this course.",
+        "ALREADY_IN_COURSE_GROUP"
+      );
+    }
     const created = await withTransaction(async (client) => {
       let code = generateGroupCode();
       for (let attempt = 0; attempt < 5; attempt++) {
@@ -41669,25 +43116,28 @@ groupsRouter.post(
         code = generateGroupCode();
       }
       const groupResult = await client.query(
-        `INSERT INTO groups (name, code, description, created_by)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO groups (course_id, name, code, description, created_by, leader_id)
+         VALUES ($1, $2, $3, $4, $5, $5)
          RETURNING id, name, code, description, created_at`,
-        [name, code, description, user.id]
+        [courseId, name, code, description, user.id]
       );
       const group = groupResult.rows[0];
       await client.query(
-        `INSERT INTO group_members (group_id, user_id, member_role, status, invited_by, joined_at)
-         VALUES ($1, $2, 'leader', 'active', $2, NOW())`,
-        [group.id, user.id]
+        `INSERT INTO group_members (group_id, course_id, user_id, member_role, status, invited_by, joined_at)
+         VALUES ($1, $2, $3, 'leader', 'active', $3, NOW())`,
+        [group.id, courseId, user.id]
       );
       return group;
     });
     res.status(201).json({
       group: {
         id: created.id,
+        courseId,
         name: created.name,
         code: created.code,
         description: created.description,
+        leaderId: user.id,
+        leaderName: user.fullName,
         createdAt: created.created_at,
         myRole: "leader",
         myStatus: "active",
@@ -41716,7 +43166,22 @@ groupsRouter.post(
     const user = req.user;
     const groupId = req.params.id;
     const { identifier, mode } = req.body;
-    if (user.role !== "admin") {
+    const groupRes = await pool.query(
+      `SELECT g.id, g.course_id, c.professor_id
+       FROM groups g
+       JOIN courses c ON c.id = g.course_id
+       WHERE g.id = $1`,
+      [groupId]
+    );
+    const group = groupRes.rows[0];
+    if (!group) {
+      throw new HttpError(404, "Group not found.", "GROUP_NOT_FOUND");
+    }
+    if (user.role === "admin") {
+      if (group.professor_id !== user.id) {
+        throw new HttpError(403, "You do not teach this course.", "NOT_COURSE_OWNER");
+      }
+    } else {
       const membership = await pool.query(
         "SELECT status FROM group_members WHERE group_id = $1 AND user_id = $2",
         [groupId, user.id]
@@ -41727,23 +43192,44 @@ groupsRouter.post(
     }
     const normalized = identifier.trim().toLowerCase();
     const targetResult = await pool.query(
-      `SELECT id, student_id, full_name, email, avatar_color, role
+      `SELECT id, student_id, full_name, email, avatar_color
        FROM users
        WHERE role = 'student' AND (lower(email) = $1 OR lower(student_id) = $1)`,
       [normalized]
     );
     const target = targetResult.rows[0];
     if (!target) {
+      throw new HttpError(404, "No student found with that email or student ID.", "STUDENT_NOT_FOUND");
+    }
+    const enrolled = await pool.query(
+      "SELECT 1 FROM course_enrollments WHERE course_id = $1 AND student_id = $2",
+      [group.course_id, target.id]
+    );
+    if (!enrolled.rowCount) {
       throw new HttpError(
-        404,
-        "No student found with that email or student ID.",
-        "STUDENT_NOT_FOUND"
+        400,
+        `${target.full_name} is not enrolled in this course.`,
+        "NOT_ENROLLED"
       );
     }
     const existing = await pool.query(
       "SELECT status FROM group_members WHERE group_id = $1 AND user_id = $2",
       [groupId, target.id]
     );
+    if (mode === "instant") {
+      const otherActive = await pool.query(
+        `SELECT 1 FROM group_members
+         WHERE course_id = $1 AND user_id = $2 AND status = 'active' AND group_id <> $3`,
+        [group.course_id, target.id, groupId]
+      );
+      if (otherActive.rowCount) {
+        throw new HttpError(
+          409,
+          `${target.full_name} already belongs to another active group in this course.`,
+          "ALREADY_IN_COURSE_GROUP"
+        );
+      }
+    }
     if (existing.rows[0]) {
       const currentStatus = existing.rows[0].status;
       if (currentStatus === "active") {
@@ -41772,9 +43258,9 @@ groupsRouter.post(
     }
     const status = mode === "instant" ? "active" : "invited";
     await pool.query(
-      `INSERT INTO group_members (group_id, user_id, member_role, status, invited_by, joined_at)
-       VALUES ($1, $2, 'member', $3, $4, $5)`,
-      [groupId, target.id, status, user.id, status === "active" ? (/* @__PURE__ */ new Date()).toISOString() : null]
+      `INSERT INTO group_members (group_id, course_id, user_id, member_role, status, invited_by, joined_at)
+       VALUES ($1, $2, $3, 'member', $4, $5, $6)`,
+      [groupId, group.course_id, target.id, status, user.id, status === "active" ? (/* @__PURE__ */ new Date()).toISOString() : null]
     );
     res.status(201).json({
       member: {
@@ -41799,13 +43285,26 @@ groupsRouter.post(
     const groupId = req.params.id;
     const { decision } = req.body;
     const existing = await pool.query(
-      "SELECT status FROM group_members WHERE group_id = $1 AND user_id = $2",
+      "SELECT status, course_id FROM group_members WHERE group_id = $1 AND user_id = $2",
       [groupId, user.id]
     );
-    if (!existing.rows[0] || existing.rows[0].status !== "invited") {
+    const invite = existing.rows[0];
+    if (!invite || invite.status !== "invited") {
       throw new HttpError(404, "No pending invitation found for this group.", "INVITE_NOT_FOUND");
     }
     if (decision === "accept") {
+      const otherActive = await pool.query(
+        `SELECT 1 FROM group_members
+         WHERE course_id = $1 AND user_id = $2 AND status = 'active' AND group_id <> $3`,
+        [invite.course_id, user.id, groupId]
+      );
+      if (otherActive.rowCount) {
+        throw new HttpError(
+          409,
+          "Leave your current active group in this course before accepting another invite.",
+          "ALREADY_IN_COURSE_GROUP"
+        );
+      }
       await pool.query(
         `UPDATE group_members SET status = 'active', joined_at = NOW() WHERE group_id = $1 AND user_id = $2`,
         [groupId, user.id]
@@ -41826,58 +43325,111 @@ groupsRouter.delete(
   asyncHandler(async (req, res) => {
     const user = req.user;
     const { id: groupId, userId: targetUserId } = req.params;
-    const isSelf = user.id === targetUserId;
-    if (user.role !== "admin" && !isSelf) {
-      const caller = await pool.query(
-        "SELECT member_role, status FROM group_members WHERE group_id = $1 AND user_id = $2",
-        [groupId, user.id]
-      );
-      if (caller.rows[0]?.status !== "active" || caller.rows[0]?.member_role !== "leader") {
-        throw new HttpError(403, "Only group leaders can remove other members.", "FORBIDDEN");
-      }
+    const grpCheck = await pool.query(
+      `SELECT g.id, c.professor_id, g.leader_id
+       FROM groups g JOIN courses c ON c.id = g.course_id WHERE g.id = $1`,
+      [groupId]
+    );
+    const grp = grpCheck.rows[0];
+    if (!grp) {
+      throw new HttpError(404, "Group not found.", "GROUP_NOT_FOUND");
     }
-    await withTransaction(async (client) => {
-      const deleted = await client.query(
-        "DELETE FROM group_members WHERE group_id = $1 AND user_id = $2 RETURNING member_role",
+    const isSelf = user.id === targetUserId;
+    if (user.role === "admin") {
+      if (grp.professor_id !== user.id) {
+        throw new HttpError(403, "You do not teach this course.", "NOT_COURSE_OWNER");
+      }
+    } else if (!isSelf && grp.leader_id !== user.id) {
+      throw new HttpError(403, "Only the group leader can remove other members.", "FORBIDDEN");
+    }
+    const outcome = await withTransaction(async (client) => {
+      const targetRow = await client.query(
+        "SELECT member_role, status FROM group_members WHERE group_id = $1 AND user_id = $2 FOR UPDATE",
         [groupId, targetUserId]
       );
-      if (!deleted.rowCount) {
+      if (!targetRow.rows[0]) {
         throw new HttpError(404, "Member not found in this group.", "MEMBER_NOT_FOUND");
       }
-      if (deleted.rows[0]?.member_role === "leader") {
+      const wasLeader = targetRow.rows[0].member_role === "leader";
+      if (wasLeader) {
         const nextMember = await client.query(
-          `SELECT user_id FROM group_members
-           WHERE group_id = $1 AND status = 'active'
-           ORDER BY joined_at ASC NULLS LAST
+          `SELECT gm.user_id, u.full_name
+           FROM group_members gm
+           JOIN users u ON u.id = gm.user_id
+           WHERE gm.group_id = $1 AND gm.status = 'active' AND gm.user_id <> $2
+           ORDER BY gm.joined_at ASC NULLS LAST, gm.invited_at ASC
            LIMIT 1`,
-          [groupId]
+          [groupId, targetUserId]
         );
-        if (nextMember.rows[0]) {
-          await client.query(
-            `UPDATE group_members SET member_role = 'leader' WHERE group_id = $1 AND user_id = $2`,
-            [groupId, nextMember.rows[0].user_id]
+        if (!nextMember.rows[0]) {
+          const subCount = await client.query(
+            "SELECT COUNT(*) AS c FROM submissions WHERE group_id = $1",
+            [groupId]
           );
+          if (Number(subCount.rows[0]?.c ?? 0) > 0) {
+            throw new HttpError(
+              409,
+              "Cannot leave as the only member of a group with recorded submissions.",
+              "LEADER_ONLY_MEMBER"
+            );
+          }
+          await client.query("DELETE FROM groups WHERE id = $1", [groupId]);
+          return { removed: true, groupDeleted: true, newLeaderId: null };
         }
+        await client.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [
+          groupId,
+          targetUserId
+        ]);
+        await client.query(
+          `UPDATE group_members SET member_role = 'leader' WHERE group_id = $1 AND user_id = $2`,
+          [groupId, nextMember.rows[0].user_id]
+        );
+        await client.query("UPDATE groups SET leader_id = $2 WHERE id = $1", [
+          groupId,
+          nextMember.rows[0].user_id
+        ]);
+        return {
+          removed: true,
+          groupDeleted: false,
+          newLeaderId: nextMember.rows[0].user_id,
+          newLeaderName: nextMember.rows[0].full_name
+        };
       }
+      await client.query("DELETE FROM group_members WHERE group_id = $1 AND user_id = $2", [
+        groupId,
+        targetUserId
+      ]);
+      return { removed: true, groupDeleted: false, newLeaderId: grp.leader_id };
     });
-    res.json({ removed: true });
+    res.json(outcome);
   })
 );
 
 // src/modules/assignments/assignments.routes.ts
-var import_express4 = __toESM(require_express2(), 1);
+var import_express5 = __toESM(require_express2(), 1);
 var assignmentBodySchema = external_exports.object({
+  courseId: external_exports.string().uuid("Select a course.").optional(),
   title: external_exports.string().trim().min(3, "Title must be at least 3 characters.").max(180),
   description: external_exports.string().trim().min(10, "Add a brief description (at least 10 characters).").max(4e3),
   dueDate: external_exports.string().datetime({ offset: true, message: "Provide a valid ISO due date." }),
   onedriveUrl: external_exports.string().trim().url("Enter a valid OneDrive submission URL.").refine(isSafeSubmissionUrl, "Link must use http:// or https://."),
-  targetScope: external_exports.enum(["all", "groups"]),
+  submissionType: external_exports.enum(["individual", "group"]).optional().default("individual"),
+  targetScope: external_exports.enum(["all", "groups"]).optional().default("all"),
   targetGroupIds: external_exports.array(external_exports.string().uuid()).optional().default([])
-}).refine(
-  (data) => data.targetScope === "all" || data.targetGroupIds.length > 0,
-  { message: "Select at least one group when targeting specific groups.", path: ["targetGroupIds"] }
-);
-var assignmentsRouter = (0, import_express4.Router)();
+}).refine((data) => data.targetScope === "all" || data.targetGroupIds.length > 0, {
+  message: "Select at least one group when targeting specific groups.",
+  path: ["targetGroupIds"]
+});
+var submitBodySchema = external_exports.object({
+  note: external_exports.string().trim().max(400).optional().default("")
+}).optional().default({ note: "" });
+var acknowledgeBodySchema = external_exports.object({
+  confirmed: external_exports.literal(true, {
+    errorMap: () => ({ message: "Confirm the submission upload before acknowledging." })
+  }),
+  note: external_exports.string().trim().max(400).optional()
+});
+var assignmentsRouter = (0, import_express5.Router)();
 assignmentsRouter.use(requireAuth);
 assignmentsRouter.get(
   "/",
@@ -41885,7 +43437,8 @@ assignmentsRouter.get(
     const user = req.user;
     if (user.role === "admin") {
       const result2 = await pool.query(
-        `SELECT a.id, a.title, a.description, a.due_date, a.onedrive_url, a.target_scope,
+        `SELECT a.id, a.course_id, c.code AS course_code, c.title AS course_title,
+                a.title, a.description, a.due_date, a.onedrive_url, a.submission_type, a.target_scope,
                 a.created_at, a.updated_at,
                 COALESCE(
                   (SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'code', g.code) ORDER BY g.name)
@@ -41895,105 +43448,178 @@ assignmentsRouter.get(
                   '[]'::json
                 ) AS target_groups,
                 CASE
-                  WHEN a.target_scope = 'all' THEN (SELECT COUNT(*) FROM users u WHERE u.role = 'student')
-                  ELSE (
-                    SELECT COUNT(DISTINCT gm.user_id)
-                    FROM assignment_target_groups atg
-                    JOIN group_members gm ON gm.group_id = atg.group_id AND gm.status = 'active'
-                    WHERE atg.assignment_id = a.id
-                  )
+                  WHEN a.submission_type = 'individual' AND a.target_scope = 'all'
+                    THEN (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = a.course_id)
+                  WHEN a.submission_type = 'individual' AND a.target_scope = 'groups'
+                    THEN (SELECT COUNT(DISTINCT gm.user_id)
+                          FROM assignment_target_groups atg
+                          JOIN group_members gm ON gm.group_id = atg.group_id AND gm.status = 'active'
+                          WHERE atg.assignment_id = a.id)
+                  WHEN a.submission_type = 'group' AND a.target_scope = 'all'
+                    THEN (SELECT COUNT(*) FROM groups g WHERE g.course_id = a.course_id)
+                  ELSE (SELECT COUNT(*) FROM assignment_target_groups atg WHERE atg.assignment_id = a.id)
                 END AS expected_count,
-                (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'confirmed') AS confirmed_count,
-                (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'step_one_verified') AS step_one_count
+                (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'acknowledged') AS ack_count,
+                (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'submitted') AS sub_count
          FROM assignments a
-         ORDER BY a.due_date ASC`
+         JOIN courses c ON c.id = a.course_id
+         WHERE c.professor_id = $1
+         ORDER BY a.due_date ASC`,
+        [user.id]
       );
       res.json({
-        assignments: result2.rows.map((r) => ({
-          id: r.id,
-          title: r.title,
-          description: r.description,
-          dueDate: r.due_date,
-          onedriveUrl: r.onedrive_url,
-          targetScope: r.target_scope,
-          targetGroups: r.target_groups,
-          createdAt: r.created_at,
-          updatedAt: r.updated_at,
-          stats: {
-            expectedCount: Number(r.expected_count),
-            confirmedCount: Number(r.confirmed_count),
-            stepOneCount: Number(r.step_one_count)
-          }
-        }))
+        assignments: result2.rows.map((r) => {
+          const expected = Number(r.expected_count);
+          const acknowledged = Number(r.ack_count);
+          const submitted = Number(r.sub_count);
+          return {
+            id: r.id,
+            courseId: r.course_id,
+            courseCode: r.course_code,
+            courseTitle: r.course_title,
+            title: r.title,
+            description: r.description,
+            dueDate: r.due_date,
+            onedriveUrl: r.onedrive_url,
+            submissionType: r.submission_type,
+            targetScope: r.target_scope,
+            targetGroups: r.target_groups,
+            createdAt: r.created_at,
+            updatedAt: r.updated_at,
+            stats: {
+              expectedCount: expected,
+              acknowledgedCount: acknowledged,
+              submittedCount: submitted,
+              pendingCount: Math.max(0, expected - acknowledged - submitted),
+              overdueCount: new Date(r.due_date).getTime() < Date.now() ? Math.max(0, expected - acknowledged) : 0
+            }
+          };
+        })
       });
       return;
     }
     const result = await pool.query(
-      `WITH my_groups AS (
-         SELECT group_id FROM group_members WHERE user_id = $1 AND status = 'active'
-       ),
-       my_peers AS (
-         SELECT DISTINCT gm.user_id
-         FROM group_members gm
-         JOIN my_groups mg ON mg.group_id = gm.group_id
-         WHERE gm.status = 'active'
-       )
-       SELECT a.id, a.title, a.description, a.due_date, a.onedrive_url, a.target_scope,
-              a.created_at, u.full_name AS created_by_name,
-              s.status AS submission_status,
-              s.step_one_at,
-              s.confirmed_at,
-              s.note AS submission_note,
-              COALESCE(
-                (SELECT json_agg(json_build_object('id', g.id, 'name', g.name, 'code', g.code) ORDER BY g.name)
-                 FROM assignment_target_groups atg
-                 JOIN groups g ON g.id = atg.group_id
-                 WHERE atg.assignment_id = a.id),
-                '[]'::json
-              ) AS target_groups,
-              (SELECT COUNT(*) FROM my_peers) AS group_total_members,
-              (SELECT COUNT(*) FROM my_peers mp
-                 JOIN submissions ps ON ps.assignment_id = a.id AND ps.student_id = mp.user_id AND ps.status = 'confirmed'
-              ) AS group_confirmed_members,
-              (SELECT COUNT(*) FROM my_peers mp
-                 JOIN submissions ps ON ps.assignment_id = a.id AND ps.student_id = mp.user_id AND ps.status = 'step_one_verified'
-              ) AS group_step_one_members
+      `SELECT a.id, a.course_id, c.code AS course_code, c.title AS course_title,
+              pu.full_name AS professor_name,
+              a.title, a.description, a.due_date, a.onedrive_url,
+              a.submission_type, a.target_scope, a.created_at,
+              s.status AS sub_status, s.submitted_at, s.acknowledged_at,
+              au.full_name AS acknowledged_by_name
        FROM assignments a
-       JOIN users u ON u.id = a.created_by
-       LEFT JOIN submissions s ON s.assignment_id = a.id AND s.student_id = $1
+       JOIN courses c ON c.id = a.course_id
+       JOIN course_enrollments ce ON ce.course_id = c.id AND ce.student_id = $1
+       JOIN users pu ON pu.id = c.professor_id
+       LEFT JOIN LATERAL (
+         SELECT gm.group_id
+         FROM group_members gm
+         WHERE gm.course_id = c.id AND gm.user_id = $1 AND gm.status = 'active'
+         LIMIT 1
+       ) mg ON TRUE
+       LEFT JOIN submissions s
+         ON s.assignment_id = a.id
+        AND (
+          (a.submission_type = 'individual' AND s.student_id = $1)
+          OR (a.submission_type = 'group' AND mg.group_id IS NOT NULL AND s.group_id = mg.group_id)
+        )
+       LEFT JOIN users au ON au.id = s.acknowledged_by
        WHERE a.target_scope = 'all'
-          OR EXISTS (
-            SELECT 1 FROM assignment_target_groups atg
-            JOIN my_groups mg ON mg.group_id = atg.group_id
-            WHERE atg.assignment_id = a.id
+          OR (
+            mg.group_id IS NOT NULL
+            AND EXISTS (
+              SELECT 1 FROM assignment_target_groups atg
+              WHERE atg.assignment_id = a.id AND atg.group_id = mg.group_id
+            )
           )
        ORDER BY a.due_date ASC`,
       [user.id]
     );
     res.json({
-      assignments: result.rows.map((r) => ({
-        id: r.id,
-        title: r.title,
-        description: r.description,
-        dueDate: r.due_date,
-        onedriveUrl: r.onedrive_url,
-        targetScope: r.target_scope,
-        targetGroups: r.target_groups,
-        createdAt: r.created_at,
-        createdByName: r.created_by_name,
-        mySubmission: r.submission_status ? {
-          status: r.submission_status,
-          stepOneAt: r.step_one_at,
-          confirmedAt: r.confirmed_at,
-          note: r.submission_note ?? ""
-        } : null,
-        groupProgress: {
-          totalMembers: Number(r.group_total_members),
-          confirmedMembers: Number(r.group_confirmed_members),
-          stepOneMembers: Number(r.group_step_one_members)
-        }
-      }))
+      assignments: result.rows.map((r) => {
+        const status = r.sub_status ?? "pending";
+        return {
+          id: r.id,
+          courseId: r.course_id,
+          courseCode: r.course_code,
+          courseTitle: r.course_title,
+          professorName: r.professor_name,
+          title: r.title,
+          description: r.description,
+          dueDate: r.due_date,
+          onedriveUrl: r.onedrive_url,
+          submissionType: r.submission_type,
+          targetScope: r.target_scope,
+          createdAt: r.created_at,
+          myStatus: status,
+          isOverdue: new Date(r.due_date).getTime() < Date.now() && status !== "acknowledged"
+        };
+      })
     });
+  })
+);
+assignmentsRouter.get(
+  "/:id",
+  validate({ params: uuidParamSchema }),
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const detail = await getAssignmentDetail(id, req.user);
+    res.setHeader("ETag", detail.etag);
+    const { etag: _etag, ...body } = detail;
+    res.json(body);
+  })
+);
+assignmentsRouter.get(
+  "/:id/status",
+  validate({ params: uuidParamSchema }),
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const detail = await getAssignmentDetail(id, req.user);
+    res.setHeader("ETag", detail.etag);
+    res.setHeader("Cache-Control", "no-cache");
+    const incoming = req.header("If-None-Match");
+    if (incoming && incoming === detail.etag) {
+      res.status(304).end();
+      return;
+    }
+    res.json({
+      id: detail.id,
+      status: detail.myStatus,
+      isOverdue: detail.isOverdue,
+      isLate: detail.isLate,
+      submittedByName: detail.submission?.submittedByName ?? null,
+      submittedAt: detail.submission?.submittedAt ?? null,
+      acknowledgedByName: detail.submission?.acknowledgedByName ?? null,
+      acknowledgedAt: detail.submission?.acknowledgedAt ?? null,
+      canSubmit: detail.canSubmit,
+      canAcknowledge: detail.canAcknowledge,
+      waitingForLeaderName: detail.waitingForLeaderName,
+      needsGroup: detail.needsGroup,
+      joinedAfterAck: detail.joinedAfterAck,
+      leaderId: detail.myGroup?.leaderId ?? null,
+      leaderName: detail.myGroup?.leaderName ?? null,
+      members: detail.myGroup?.members ?? []
+    });
+  })
+);
+assignmentsRouter.post(
+  "/:id/submit",
+  requireRole("student"),
+  validate({ params: uuidParamSchema, body: submitBodySchema }),
+  asyncHandler(async (req, res) => {
+    const body = req.body ?? { note: "" };
+    const { id } = req.params;
+    const submission = await submitAssignment(id, req.user, body.note ?? "");
+    res.json({ submission });
+  })
+);
+assignmentsRouter.post(
+  "/:id/acknowledge",
+  requireRole("student"),
+  validate({ params: uuidParamSchema, body: acknowledgeBodySchema }),
+  asyncHandler(async (req, res) => {
+    const { id } = req.params;
+    const { note } = req.body;
+    const submission = await acknowledgeAssignment(id, req.user, note);
+    res.json({ submission });
   })
 );
 assignmentsRouter.post(
@@ -42003,20 +43629,42 @@ assignmentsRouter.post(
   asyncHandler(async (req, res) => {
     const user = req.user;
     const body = req.body;
-    const created = await withTransaction(async (client) => {
-      const insertResult = await client.query(
-        `INSERT INTO assignments (title, description, due_date, onedrive_url, target_scope, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6)
-         RETURNING id, title, description, due_date, onedrive_url, target_scope, created_at, updated_at`,
-        [body.title, body.description, body.dueDate, body.onedriveUrl, body.targetScope, user.id]
+    if (!body.courseId) {
+      throw new HttpError(400, "Select a course for this assignment.", "COURSE_REQUIRED");
+    }
+    await assertProfessorOwnsCourse(user.id, body.courseId);
+    const uniqueGroupIds = Array.from(new Set(body.targetGroupIds));
+    if (body.targetScope === "groups" && uniqueGroupIds.length > 0) {
+      const valid = await pool.query(
+        "SELECT id FROM groups WHERE course_id = $1 AND id = ANY($2::uuid[])",
+        [body.courseId, uniqueGroupIds]
       );
-      const assignment = insertResult.rows[0];
-      if (body.targetScope === "groups" && body.targetGroupIds.length > 0) {
-        const uniqueGroupIds = Array.from(new Set(body.targetGroupIds));
-        for (const groupId of uniqueGroupIds) {
+      if (valid.rowCount !== uniqueGroupIds.length) {
+        throw new HttpError(400, "Every target group must belong to this course.", "INVALID_TARGET_GROUP");
+      }
+    }
+    const created = await withTransaction(async (client) => {
+      const insert = await client.query(
+        `INSERT INTO assignments (course_id, title, description, due_date, onedrive_url, submission_type, target_scope, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+         RETURNING id, course_id, title, description, due_date, onedrive_url, submission_type, target_scope, created_at, updated_at`,
+        [
+          body.courseId,
+          body.title,
+          body.description,
+          body.dueDate,
+          body.onedriveUrl,
+          body.submissionType,
+          body.targetScope,
+          user.id
+        ]
+      );
+      const assignment = insert.rows[0];
+      if (body.targetScope === "groups") {
+        for (const gid of uniqueGroupIds) {
           await client.query(
-            `INSERT INTO assignment_target_groups (assignment_id, group_id) VALUES ($1, $2)`,
-            [assignment.id, groupId]
+            "INSERT INTO assignment_target_groups (assignment_id, group_id) VALUES ($1, $2)",
+            [assignment.id, gid]
           );
         }
       }
@@ -42025,10 +43673,12 @@ assignmentsRouter.post(
     res.status(201).json({
       assignment: {
         id: created.id,
+        courseId: created.course_id,
         title: created.title,
         description: created.description,
         dueDate: created.due_date,
         onedriveUrl: created.onedrive_url,
+        submissionType: created.submission_type,
         targetScope: created.target_scope,
         createdAt: created.created_at,
         updatedAt: created.updated_at
@@ -42042,26 +43692,63 @@ assignmentsRouter.put(
   validate({ params: uuidParamSchema, body: assignmentBodySchema }),
   asyncHandler(async (req, res) => {
     const assignmentId = req.params.id;
+    const user = req.user;
     const body = req.body;
     const updated = await withTransaction(async (client) => {
+      const currentRes = await client.query(
+        `SELECT a.id, a.course_id, c.professor_id, a.submission_type,
+                (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id) AS sub_count
+         FROM assignments a
+         JOIN courses c ON c.id = a.course_id
+         WHERE a.id = $1 FOR UPDATE OF a`,
+        [assignmentId]
+      );
+      const current = currentRes.rows[0];
+      if (!current) {
+        throw new HttpError(404, "Assignment not found.", "ASSIGNMENT_NOT_FOUND");
+      }
+      if (current.professor_id !== user.id) {
+        throw new HttpError(403, "You do not teach this course.", "NOT_COURSE_OWNER");
+      }
+      if (body.submissionType !== current.submission_type && Number(current.sub_count) > 0) {
+        throw new HttpError(
+          409,
+          "Cannot switch submission type after submissions have already been recorded.",
+          "SUBMISSION_TYPE_LOCKED"
+        );
+      }
+      const uniqueGroupIds = Array.from(new Set(body.targetGroupIds));
+      if (body.targetScope === "groups" && uniqueGroupIds.length > 0) {
+        const valid = await client.query(
+          "SELECT id FROM groups WHERE course_id = $1 AND id = ANY($2::uuid[])",
+          [current.course_id, uniqueGroupIds]
+        );
+        if (valid.rowCount !== uniqueGroupIds.length) {
+          throw new HttpError(400, "Every target group must belong to this course.", "INVALID_TARGET_GROUP");
+        }
+      }
       const result = await client.query(
         `UPDATE assignments
          SET title = $1, description = $2, due_date = $3, onedrive_url = $4,
-             target_scope = $5, updated_at = NOW()
-         WHERE id = $6
-         RETURNING id, title, description, due_date, onedrive_url, target_scope, created_at, updated_at`,
-        [body.title, body.description, body.dueDate, body.onedriveUrl, body.targetScope, assignmentId]
+             submission_type = $5, target_scope = $6, updated_at = NOW()
+         WHERE id = $7
+         RETURNING id, course_id, title, description, due_date, onedrive_url, submission_type, target_scope, created_at, updated_at`,
+        [
+          body.title,
+          body.description,
+          body.dueDate,
+          body.onedriveUrl,
+          body.submissionType,
+          body.targetScope,
+          assignmentId
+        ]
       );
-      if (!result.rows[0]) {
-        throw new HttpError(404, "Assignment not found.", "ASSIGNMENT_NOT_FOUND");
-      }
       await client.query("DELETE FROM assignment_target_groups WHERE assignment_id = $1", [assignmentId]);
-      if (body.targetScope === "groups" && body.targetGroupIds.length > 0) {
-        const uniqueGroupIds = Array.from(new Set(body.targetGroupIds));
-        for (const groupId of uniqueGroupIds) {
+      if (body.targetScope === "groups") {
+        for (const gid of uniqueGroupIds) {
           await client.query(
-            `INSERT INTO assignment_target_groups (assignment_id, group_id) VALUES ($1, $2)`,
-            [assignmentId, groupId]
+            "INSERT INTO assignment_target_groups (assignment_id, group_id) VALUES ($1, $2)",
+            [assignmentId, gid]
           );
         }
       }
@@ -42070,10 +43757,12 @@ assignmentsRouter.put(
     res.json({
       assignment: {
         id: updated.id,
+        courseId: updated.course_id,
         title: updated.title,
         description: updated.description,
         dueDate: updated.due_date,
         onedriveUrl: updated.onedrive_url,
+        submissionType: updated.submission_type,
         targetScope: updated.target_scope,
         createdAt: updated.created_at,
         updatedAt: updated.updated_at
@@ -42086,18 +43775,23 @@ assignmentsRouter.delete(
   requireRole("admin"),
   validate({ params: uuidParamSchema }),
   asyncHandler(async (req, res) => {
-    const result = await pool.query("DELETE FROM assignments WHERE id = $1 RETURNING id", [
-      req.params.id
-    ]);
-    if (!result.rowCount) {
+    const check = await pool.query(
+      `SELECT c.professor_id FROM assignments a JOIN courses c ON c.id = a.course_id WHERE a.id = $1`,
+      [req.params.id]
+    );
+    if (!check.rows[0]) {
       throw new HttpError(404, "Assignment not found.", "ASSIGNMENT_NOT_FOUND");
     }
+    if (check.rows[0].professor_id !== req.user.id) {
+      throw new HttpError(403, "You do not teach this course.", "NOT_COURSE_OWNER");
+    }
+    await pool.query("DELETE FROM assignments WHERE id = $1", [req.params.id]);
     res.json({ deleted: true });
   })
 );
 
 // src/modules/submissions/submissions.routes.ts
-var import_express5 = __toESM(require_express2(), 1);
+var import_express6 = __toESM(require_express2(), 1);
 var assignmentParamSchema = external_exports.object({
   assignmentId: external_exports.string().uuid("Invalid assignment ID.")
 });
@@ -42107,78 +43801,16 @@ var confirmBodySchema = external_exports.object({
   }),
   note: external_exports.string().trim().max(400).optional().default("")
 });
-var submissionsRouter = (0, import_express5.Router)();
+var submissionsRouter = (0, import_express6.Router)();
 submissionsRouter.use(requireAuth);
-async function assertStudentAssignmentAccess(studentId, assignmentId) {
-  const result = await pool.query(
-    `SELECT a.target_scope,
-            (SELECT atg.group_id
-             FROM assignment_target_groups atg
-             JOIN group_members gm ON gm.group_id = atg.group_id
-             WHERE atg.assignment_id = a.id AND gm.user_id = $1 AND gm.status = 'active'
-             ORDER BY gm.joined_at ASC NULLS LAST
-             LIMIT 1) AS matched_group_id,
-            (SELECT gm.group_id
-             FROM group_members gm
-             WHERE gm.user_id = $1 AND gm.status = 'active'
-             ORDER BY gm.joined_at ASC NULLS LAST
-             LIMIT 1) AS any_active_group_id
-     FROM assignments a
-     WHERE a.id = $2`,
-    [studentId, assignmentId]
-  );
-  const row = result.rows[0];
-  if (!row) {
-    throw new HttpError(404, "Assignment not found.", "ASSIGNMENT_NOT_FOUND");
-  }
-  if (row.target_scope === "groups" && !row.matched_group_id) {
-    throw new HttpError(403, "This assignment is not assigned to your group.", "FORBIDDEN");
-  }
-  return row.matched_group_id ?? row.any_active_group_id;
-}
 submissionsRouter.post(
   "/:assignmentId/initiate",
   requireRole("student"),
   validate({ params: assignmentParamSchema }),
   asyncHandler(async (req, res) => {
-    const studentId = req.user.id;
     const { assignmentId } = req.params;
-    const groupId = await assertStudentAssignmentAccess(studentId, assignmentId);
-    const existing = await pool.query(
-      "SELECT status, step_one_at, confirmed_at, note FROM submissions WHERE assignment_id = $1 AND student_id = $2",
-      [assignmentId, studentId]
-    );
-    if (existing.rows[0]?.status === "confirmed") {
-      res.json({
-        submission: {
-          assignmentId,
-          status: "confirmed",
-          stepOneAt: existing.rows[0].step_one_at,
-          confirmedAt: existing.rows[0].confirmed_at,
-          note: existing.rows[0].note
-        }
-      });
-      return;
-    }
-    const upsert = await pool.query(
-      `INSERT INTO submissions (assignment_id, student_id, group_id, status, step_one_at, confirmed_at, updated_at)
-       VALUES ($1, $2, $3, 'step_one_verified', NOW(), NULL, NOW())
-       ON CONFLICT (assignment_id, student_id)
-       DO UPDATE SET group_id = COALESCE(EXCLUDED.group_id, submissions.group_id), updated_at = NOW()
-       WHERE submissions.status = 'step_one_verified'
-       RETURNING status, step_one_at, confirmed_at, note`,
-      [assignmentId, studentId, groupId]
-    );
-    const row = upsert.rows[0];
-    res.json({
-      submission: {
-        assignmentId,
-        status: row.status,
-        stepOneAt: row.step_one_at,
-        confirmedAt: row.confirmed_at,
-        note: row.note
-      }
-    });
+    const submission = await submitAssignment(assignmentId, req.user);
+    res.json({ submission });
   })
 );
 submissionsRouter.post(
@@ -42186,42 +43818,10 @@ submissionsRouter.post(
   requireRole("student"),
   validate({ params: assignmentParamSchema, body: confirmBodySchema }),
   asyncHandler(async (req, res) => {
-    const studentId = req.user.id;
     const { assignmentId } = req.params;
     const { note } = req.body;
-    const groupId = await assertStudentAssignmentAccess(studentId, assignmentId);
-    const existing = await pool.query(
-      "SELECT status FROM submissions WHERE assignment_id = $1 AND student_id = $2",
-      [assignmentId, studentId]
-    );
-    if (!existing.rows[0]) {
-      throw new HttpError(
-        409,
-        'Complete Step 1 ("Yes, I have submitted") before confirming.',
-        "STEP_ONE_REQUIRED"
-      );
-    }
-    const updated = await pool.query(
-      `UPDATE submissions
-       SET status = 'confirmed',
-           group_id = COALESCE($3, group_id),
-           confirmed_at = COALESCE(confirmed_at, NOW()),
-           note = $4,
-           updated_at = NOW()
-       WHERE assignment_id = $1 AND student_id = $2
-       RETURNING status, step_one_at, confirmed_at, note`,
-      [assignmentId, studentId, groupId, note]
-    );
-    const row = updated.rows[0];
-    res.json({
-      submission: {
-        assignmentId,
-        status: row.status,
-        stepOneAt: row.step_one_at,
-        confirmedAt: row.confirmed_at,
-        note: row.note
-      }
-    });
+    const submission = await acknowledgeAssignment(assignmentId, req.user, note);
+    res.json({ submission });
   })
 );
 submissionsRouter.get(
@@ -42229,200 +43829,186 @@ submissionsRouter.get(
   requireRole("student"),
   asyncHandler(async (req, res) => {
     const studentId = req.user.id;
-    const myGroupRes = await pool.query(
-      `SELECT g.id, g.name, g.code,
-              (SELECT COUNT(*) FROM group_members m2 WHERE m2.group_id = g.id AND m2.status = 'active') AS member_count
-       FROM groups g
-       JOIN group_members gm ON gm.group_id = g.id
-       WHERE gm.user_id = $1 AND gm.status = 'active'
-       ORDER BY gm.joined_at ASC NULLS LAST
-       LIMIT 1`,
+    const result = await pool.query(
+      `WITH student_courses AS (
+         SELECT c.id, c.code, c.title
+         FROM course_enrollments ce
+         JOIN courses c ON c.id = ce.course_id
+         WHERE ce.student_id = $1
+       ),
+       visible_assignments AS (
+         SELECT a.id, a.course_id, a.due_date, a.submission_type,
+                gm.group_id AS my_group_id
+         FROM assignments a
+         JOIN student_courses sc ON sc.id = a.course_id
+         LEFT JOIN group_members gm
+           ON gm.course_id = a.course_id AND gm.user_id = $1 AND gm.status = 'active'
+         WHERE a.target_scope = 'all'
+            OR (
+              gm.group_id IS NOT NULL
+              AND EXISTS (
+                SELECT 1 FROM assignment_target_groups atg
+                WHERE atg.assignment_id = a.id AND atg.group_id = gm.group_id
+              )
+            )
+       )
+       SELECT sc.id AS course_id, sc.code AS course_code, sc.title AS course_title,
+              COUNT(va.id) AS total_assignments,
+              COUNT(va.id) FILTER (WHERE s.status = 'acknowledged') AS acknowledged_count,
+              COUNT(va.id) FILTER (WHERE s.status = 'submitted') AS submitted_count,
+              COUNT(va.id) FILTER (WHERE va.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS overdue_count
+       FROM student_courses sc
+       LEFT JOIN visible_assignments va ON va.course_id = sc.id
+       LEFT JOIN submissions s
+         ON s.assignment_id = va.id
+        AND (
+          (va.submission_type = 'individual' AND s.student_id = $1)
+          OR (va.submission_type = 'group' AND va.my_group_id IS NOT NULL AND s.group_id = va.my_group_id)
+        )
+       GROUP BY sc.id, sc.code, sc.title
+       ORDER BY sc.code ASC`,
       [studentId]
     );
-    const primaryGroup = myGroupRes.rows[0] ?? null;
-    if (!primaryGroup) {
-      res.json({ group: null, members: [], summary: { totalAssignments: 0, myConfirmed: 0, groupCompletionRate: 0 } });
-      return;
-    }
-    const assignmentsRes = await pool.query(
-      `SELECT a.id FROM assignments a
-       WHERE a.target_scope = 'all'
-          OR EXISTS (
-            SELECT 1 FROM assignment_target_groups atg
-            WHERE atg.assignment_id = a.id AND atg.group_id = $1
-          )`,
-      [primaryGroup.id]
-    );
-    const assignmentIds = assignmentsRes.rows.map((a) => a.id);
-    const membersRes = await pool.query(
-      `SELECT u.id, u.student_id, u.full_name, u.avatar_color, gm.member_role,
-              COUNT(s.id) FILTER (WHERE s.status = 'confirmed' AND s.assignment_id = ANY($2::uuid[])) AS confirmed_count,
-              COUNT(s.id) FILTER (WHERE s.status = 'step_one_verified' AND s.assignment_id = ANY($2::uuid[])) AS step_one_count
-       FROM group_members gm
-       JOIN users u ON u.id = gm.user_id
-       LEFT JOIN submissions s ON s.student_id = u.id
-       WHERE gm.group_id = $1 AND gm.status = 'active'
-       GROUP BY u.id, gm.member_role
-       ORDER BY (gm.member_role = 'leader') DESC, u.full_name ASC`,
-      [primaryGroup.id, assignmentIds]
-    );
-    const totalAssignments = assignmentIds.length;
-    const members = membersRes.rows.map((m) => ({
-      id: m.id,
-      studentId: m.student_id,
-      fullName: m.full_name,
-      avatarColor: m.avatar_color,
-      memberRole: m.member_role,
-      confirmedCount: Number(m.confirmed_count),
-      stepOneCount: Number(m.step_one_count),
-      totalAssignments
-    }));
-    const totalSlots = totalAssignments * members.length;
-    const totalConfirmed = members.reduce((sum, m) => sum + m.confirmedCount, 0);
-    const myRow = members.find((m) => m.id === studentId);
+    const courses = result.rows.map((r) => {
+      const total = Number(r.total_assignments);
+      const ack = Number(r.acknowledged_count);
+      const sub = Number(r.submitted_count);
+      const overdue = Number(r.overdue_count);
+      return {
+        courseId: r.course_id,
+        code: r.course_code,
+        title: r.course_title,
+        totalAssignments: total,
+        acknowledgedCount: ack,
+        submittedCount: sub,
+        pendingCount: Math.max(0, total - ack - sub),
+        overdueCount: overdue,
+        progressPct: total > 0 ? Math.round(ack / total * 100) : 0
+      };
+    });
+    const totalAssignments = courses.reduce((sum, c) => sum + c.totalAssignments, 0);
+    const totalAck = courses.reduce((sum, c) => sum + c.acknowledgedCount, 0);
     res.json({
-      group: {
-        id: primaryGroup.id,
-        name: primaryGroup.name,
-        code: primaryGroup.code,
-        memberCount: Number(primaryGroup.member_count)
-      },
-      members,
+      courses,
       summary: {
         totalAssignments,
-        myConfirmed: myRow?.confirmedCount ?? 0,
-        groupCompletionRate: totalSlots > 0 ? Math.round(totalConfirmed / totalSlots * 100) : 0
+        acknowledgedCount: totalAck,
+        overallCompletionRate: totalAssignments > 0 ? Math.round(totalAck / totalAssignments * 100) : 0
       }
     });
   })
 );
 
 // src/modules/analytics/analytics.routes.ts
-var import_express6 = __toESM(require_express2(), 1);
-var trackingQuerySchema = external_exports.object({
+var import_express7 = __toESM(require_express2(), 1);
+var trackingQuerySchema2 = external_exports.object({
+  courseId: external_exports.string().uuid().optional(),
   assignmentId: external_exports.string().uuid().optional(),
   groupId: external_exports.string().uuid().optional(),
-  status: external_exports.enum(["all", "confirmed", "step_one_verified", "pending"]).optional().default("all")
+  status: external_exports.enum(["all", "pending", "submitted", "acknowledged", "overdue"]).optional().default("all")
 });
-var analyticsRouter = (0, import_express6.Router)();
+var analyticsRouter = (0, import_express7.Router)();
 analyticsRouter.use(requireAuth, requireRole("admin"));
 analyticsRouter.get(
   "/overview",
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const profId = req.user.id;
     const [totalsRes, byAssignmentRes, byGroupRes] = await Promise.all([
-      pool.query(`
-        SELECT
-          (SELECT COUNT(*) FROM users WHERE role = 'student') AS total_students,
-          (SELECT COUNT(*) FROM groups) AS total_groups,
-          (SELECT COUNT(*) FROM assignments) AS total_assignments,
-          (SELECT COUNT(*) FROM submissions WHERE status = 'confirmed') AS confirmed_total,
-          (SELECT COUNT(*) FROM submissions WHERE status = 'step_one_verified') AS step_one_total
-      `),
-      pool.query(`
-        SELECT a.id, a.title, a.due_date, a.target_scope,
-               CASE
-                 WHEN a.target_scope = 'all' THEN (SELECT COUNT(*) FROM users WHERE role = 'student')
-                 ELSE (
-                   SELECT COUNT(DISTINCT gm.user_id)
-                   FROM assignment_target_groups atg
-                   JOIN group_members gm ON gm.group_id = atg.group_id AND gm.status = 'active'
-                   WHERE atg.assignment_id = a.id
-                 )
-               END AS expected_count,
-               (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'confirmed') AS confirmed_count,
-               (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'step_one_verified') AS step_one_count
-        FROM assignments a
-        ORDER BY a.due_date ASC
-      `),
-      pool.query(`
-        SELECT g.id, g.name, g.code,
-               COUNT(DISTINCT gm.user_id) AS member_count,
-               COUNT(DISTINCT gm.user_id) * (
-                 SELECT COUNT(*) FROM assignments a
-                 WHERE a.target_scope = 'all'
-                    OR EXISTS (
-                      SELECT 1 FROM assignment_target_groups atg
-                      WHERE atg.assignment_id = a.id AND atg.group_id = g.id
-                    )
-               ) AS expected_slots,
-               (
-                 SELECT COUNT(*)
-                 FROM submissions s
-                 JOIN group_members gm2 ON gm2.user_id = s.student_id AND gm2.group_id = g.id AND gm2.status = 'active'
-                 JOIN assignments a ON a.id = s.assignment_id
-                 WHERE s.status = 'confirmed'
-                   AND (
-                     a.target_scope = 'all'
-                     OR EXISTS (
-                       SELECT 1 FROM assignment_target_groups atg
-                       WHERE atg.assignment_id = a.id AND atg.group_id = g.id
-                     )
-                   )
-               ) AS confirmed_slots,
-               (
-                 SELECT COUNT(*)
-                 FROM submissions s
-                 JOIN group_members gm2 ON gm2.user_id = s.student_id AND gm2.group_id = g.id AND gm2.status = 'active'
-                 JOIN assignments a ON a.id = s.assignment_id
-                 WHERE s.status = 'step_one_verified'
-                   AND (
-                     a.target_scope = 'all'
-                     OR EXISTS (
-                       SELECT 1 FROM assignment_target_groups atg
-                       WHERE atg.assignment_id = a.id AND atg.group_id = g.id
-                     )
-                   )
-               ) AS step_one_slots
-        FROM groups g
-        LEFT JOIN group_members gm ON gm.group_id = g.id AND gm.status = 'active'
-        GROUP BY g.id
-        ORDER BY g.name ASC
-      `)
+      pool.query(
+        `SELECT
+           (SELECT COUNT(*) FROM courses c WHERE c.professor_id = $1) AS total_courses,
+           (SELECT COUNT(DISTINCT ce.student_id) FROM course_enrollments ce JOIN courses c ON c.id = ce.course_id WHERE c.professor_id = $1) AS total_students,
+           (SELECT COUNT(*) FROM groups g JOIN courses c ON c.id = g.course_id WHERE c.professor_id = $1) AS total_groups,
+           (SELECT COUNT(*) FROM assignments a JOIN courses c ON c.id = a.course_id WHERE c.professor_id = $1) AS total_assignments,
+           (SELECT COUNT(*) FROM submissions s JOIN assignments a ON a.id = s.assignment_id JOIN courses c ON c.id = a.course_id WHERE c.professor_id = $1 AND s.status = 'acknowledged') AS ack_total,
+           (SELECT COUNT(*) FROM submissions s JOIN assignments a ON a.id = s.assignment_id JOIN courses c ON c.id = a.course_id WHERE c.professor_id = $1 AND s.status = 'submitted') AS sub_total`,
+        [profId]
+      ),
+      pool.query(
+        `SELECT a.id, c.code AS course_code, a.title, a.due_date, a.submission_type, a.target_scope,
+                CASE
+                  WHEN a.submission_type = 'individual' AND a.target_scope = 'all'
+                    THEN (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = a.course_id)
+                  WHEN a.submission_type = 'individual' AND a.target_scope = 'groups'
+                    THEN (SELECT COUNT(DISTINCT gm.user_id) FROM assignment_target_groups atg JOIN group_members gm ON gm.group_id = atg.group_id AND gm.status = 'active' WHERE atg.assignment_id = a.id)
+                  WHEN a.submission_type = 'group' AND a.target_scope = 'all'
+                    THEN (SELECT COUNT(*) FROM groups g WHERE g.course_id = a.course_id)
+                  ELSE (SELECT COUNT(*) FROM assignment_target_groups atg WHERE atg.assignment_id = a.id)
+                END AS expected_count,
+                (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'acknowledged') AS ack_count,
+                (SELECT COUNT(*) FROM submissions s WHERE s.assignment_id = a.id AND s.status = 'submitted') AS sub_count
+         FROM assignments a
+         JOIN courses c ON c.id = a.course_id
+         WHERE c.professor_id = $1
+         ORDER BY a.due_date ASC`,
+        [profId]
+      ),
+      pool.query(
+        `SELECT g.id, c.code AS course_code, g.name, g.code,
+                COUNT(DISTINCT gm.user_id) FILTER (WHERE gm.status = 'active') AS member_count,
+                (SELECT COUNT(*) FROM assignments a WHERE a.course_id = g.course_id AND (a.target_scope = 'all' OR EXISTS (SELECT 1 FROM assignment_target_groups atg WHERE atg.assignment_id = a.id AND atg.group_id = g.id))) AS expected_count,
+                (SELECT COUNT(*) FROM assignments a JOIN submissions s ON s.assignment_id = a.id AND s.status = 'acknowledged'
+                 WHERE a.course_id = g.course_id AND a.submission_type = 'group' AND s.group_id = g.id) AS ack_count,
+                (SELECT COUNT(*) FROM assignments a JOIN submissions s ON s.assignment_id = a.id AND s.status = 'submitted'
+                 WHERE a.course_id = g.course_id AND a.submission_type = 'group' AND s.group_id = g.id) AS sub_count
+         FROM groups g
+         JOIN courses c ON c.id = g.course_id
+         LEFT JOIN group_members gm ON gm.group_id = g.id
+         WHERE c.professor_id = $1
+         GROUP BY g.id, c.code
+         ORDER BY c.code ASC, g.name ASC`,
+        [profId]
+      )
     ]);
     const t = totalsRes.rows[0];
     const assignmentStats = byAssignmentRes.rows.map((r) => {
       const expected = Number(r.expected_count);
-      const confirmed = Number(r.confirmed_count);
-      const stepOne = Number(r.step_one_count);
-      const pending = Math.max(0, expected - confirmed - stepOne);
+      const acknowledged = Number(r.ack_count);
+      const submitted = Number(r.sub_count);
+      const pending = Math.max(0, expected - acknowledged - submitted);
       return {
         id: r.id,
+        courseCode: r.course_code,
         title: r.title,
         dueDate: r.due_date,
+        submissionType: r.submission_type,
         targetScope: r.target_scope,
         expected,
-        confirmed,
-        stepOne,
+        acknowledged,
+        submitted,
         pending,
-        completionRate: expected > 0 ? Math.round(confirmed / expected * 100) : 0
+        overdue: new Date(r.due_date).getTime() < Date.now() ? Math.max(0, expected - acknowledged) : 0,
+        completionRate: expected > 0 ? Math.round(acknowledged / expected * 100) : 0
       };
     });
     const totalExpected = assignmentStats.reduce((sum, a) => sum + a.expected, 0);
-    const totalConfirmed = assignmentStats.reduce((sum, a) => sum + a.confirmed, 0);
+    const totalAck = assignmentStats.reduce((sum, a) => sum + a.acknowledged, 0);
     res.json({
       summary: {
+        totalCourses: Number(t.total_courses),
         totalStudents: Number(t.total_students),
         totalGroups: Number(t.total_groups),
         totalAssignments: Number(t.total_assignments),
-        confirmedSubmissions: Number(t.confirmed_total),
-        awaitingFinalStep: Number(t.step_one_total),
-        overallCompletionRate: totalExpected > 0 ? Math.round(totalConfirmed / totalExpected * 100) : 0
+        acknowledgedSubmissions: Number(t.ack_total),
+        awaitingAcknowledgement: Number(t.sub_total),
+        overallCompletionRate: totalExpected > 0 ? Math.round(totalAck / totalExpected * 100) : 0
       },
       assignmentCompletion: assignmentStats,
       groupPerformance: byGroupRes.rows.map((g) => {
-        const expected = Number(g.expected_slots);
-        const confirmed = Number(g.confirmed_slots);
-        const stepOne = Number(g.step_one_slots);
+        const expected = Number(g.expected_count);
+        const acknowledged = Number(g.ack_count);
+        const submitted = Number(g.sub_count);
         return {
           id: g.id,
+          courseCode: g.course_code,
           name: g.name,
           code: g.code,
           memberCount: Number(g.member_count),
           expected,
-          confirmed,
-          stepOne,
-          pending: Math.max(0, expected - confirmed - stepOne),
-          completionRate: expected > 0 ? Math.round(confirmed / expected * 100) : 0
+          acknowledged,
+          submitted,
+          pending: Math.max(0, expected - acknowledged - submitted),
+          completionRate: expected > 0 ? Math.round(acknowledged / expected * 100) : 0
         };
       })
     });
@@ -42430,11 +44016,16 @@ analyticsRouter.get(
 );
 analyticsRouter.get(
   "/tracking",
-  validate({ query: trackingQuerySchema }),
+  validate({ query: trackingQuerySchema2 }),
   asyncHandler(async (req, res) => {
-    const { assignmentId, groupId, status } = req.query;
+    const profId = req.user.id;
+    const { courseId, assignmentId, groupId, status } = req.query;
     const conditions = [];
-    const params = [];
+    const params = [profId];
+    if (courseId) {
+      params.push(courseId);
+      conditions.push(`rows.course_id = $${params.length}`);
+    }
     if (assignmentId) {
       params.push(assignmentId);
       conditions.push(`rows.assignment_id = $${params.length}`);
@@ -42443,59 +44034,70 @@ analyticsRouter.get(
       params.push(groupId);
       conditions.push(`rows.group_id = $${params.length}`);
     }
-    if (status !== "all") {
+    if (status === "overdue") {
+      conditions.push(`rows.is_overdue = TRUE`);
+    } else if (status !== "all") {
       params.push(status);
       conditions.push(`rows.computed_status = $${params.length}`);
     }
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(" AND ")}` : "";
     const result = await pool.query(
       `SELECT * FROM (
-         SELECT a.id AS assignment_id,
-                a.title AS assignment_title,
-                a.due_date,
-                u.id AS student_id,
-                u.student_id AS student_code,
-                u.full_name AS student_name,
-                u.email AS student_email,
-                u.avatar_color,
-                ug.group_id,
-                ug.group_name,
-                ug.group_code,
+         SELECT a.course_id, c.code AS course_code,
+                a.id AS assignment_id, a.title AS assignment_title, a.due_date, a.submission_type,
+                u.id AS student_id, u.student_id AS student_code, u.full_name AS student_name,
+                u.email AS student_email, u.avatar_color,
+                sg.group_id, sg.group_name, sg.group_code,
                 COALESCE(s.status, 'pending') AS computed_status,
-                s.step_one_at,
-                s.confirmed_at,
-                COALESCE(s.note, '') AS note
+                su.full_name AS submitted_by_name, s.submitted_at,
+                au.full_name AS acknowledged_by_name, s.acknowledged_at,
+                COALESCE(s.note, '') AS note,
+                (a.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS is_overdue,
+                (s.submitted_at IS NOT NULL AND s.submitted_at > a.due_date) AS is_late
          FROM assignments a
-         JOIN users u ON u.role = 'student'
+         JOIN courses c ON c.id = a.course_id
+         JOIN course_enrollments ce ON ce.course_id = c.id
+         JOIN users u ON u.id = ce.student_id
          LEFT JOIN LATERAL (
            SELECT g.id AS group_id, g.name AS group_name, g.code AS group_code
            FROM group_members gm
            JOIN groups g ON g.id = gm.group_id
-           WHERE gm.user_id = u.id AND gm.status = 'active'
-           ORDER BY EXISTS (
-             SELECT 1 FROM assignment_target_groups atg
-             WHERE atg.assignment_id = a.id AND atg.group_id = g.id
-           ) DESC, gm.joined_at ASC NULLS LAST
+           WHERE gm.course_id = c.id AND gm.user_id = u.id AND gm.status = 'active'
            LIMIT 1
-         ) ug ON TRUE
-         LEFT JOIN submissions s ON s.assignment_id = a.id AND s.student_id = u.id
-         WHERE a.target_scope = 'all'
-            OR EXISTS (
-              SELECT 1 FROM assignment_target_groups atg
-              JOIN group_members gm ON gm.group_id = atg.group_id
-              WHERE atg.assignment_id = a.id AND gm.user_id = u.id AND gm.status = 'active'
-            )
+         ) sg ON TRUE
+         LEFT JOIN submissions s
+           ON s.assignment_id = a.id
+          AND (
+            (a.submission_type = 'individual' AND s.student_id = u.id)
+            OR (a.submission_type = 'group' AND sg.group_id IS NOT NULL AND s.group_id = sg.group_id)
+          )
+         LEFT JOIN users su ON su.id = s.submitted_by
+         LEFT JOIN users au ON au.id = s.acknowledged_by
+         WHERE c.professor_id = $1
+           AND (
+             a.target_scope = 'all'
+             OR (
+               sg.group_id IS NOT NULL
+               AND EXISTS (
+                 SELECT 1 FROM assignment_target_groups atg
+                 WHERE atg.assignment_id = a.id AND atg.group_id = sg.group_id
+               )
+             )
+           )
        ) rows
        ${whereClause}
-       ORDER BY rows.due_date ASC, rows.assignment_title ASC, rows.student_name ASC
-       LIMIT 300`,
+       ORDER BY rows.course_code ASC, rows.due_date ASC, rows.assignment_title ASC, rows.student_name ASC
+       LIMIT 500`,
       params
     );
     res.json({
       rows: result.rows.map((r) => ({
+        courseId: r.course_id,
+        courseCode: r.course_code,
         assignmentId: r.assignment_id,
         assignmentTitle: r.assignment_title,
         dueDate: r.due_date,
+        submissionType: r.submission_type,
         studentId: r.student_id,
         studentCode: r.student_code,
         studentName: r.student_name,
@@ -42505,9 +44107,13 @@ analyticsRouter.get(
         groupName: r.group_name,
         groupCode: r.group_code,
         status: r.computed_status,
-        stepOneAt: r.step_one_at,
-        confirmedAt: r.confirmed_at,
-        note: r.note
+        submittedByName: r.submitted_by_name,
+        submittedAt: r.submitted_at,
+        acknowledgedByName: r.acknowledged_by_name,
+        acknowledgedAt: r.acknowledged_at,
+        note: r.note,
+        isOverdue: r.is_overdue,
+        isLate: r.is_late
       }))
     });
   })
@@ -42547,6 +44153,12 @@ function errorHandler(err, _req, res, _next) {
     });
     return;
   }
+  if (pgErr?.code === "23514") {
+    res.status(409).json({
+      error: { code: "CONSTRAINT_VIOLATION", message: "Operation violates a data integrity rule." }
+    });
+    return;
+  }
   console.error("[api] Unhandled error:", err);
   res.status(500).json({
     error: {
@@ -42566,7 +44178,7 @@ function isSameOrigin(origin, host) {
   }
 }
 function createApp() {
-  const app = (0, import_express7.default)();
+  const app = (0, import_express8.default)();
   app.set("trust proxy", 1);
   app.use(helmet());
   app.use(
@@ -42582,7 +44194,7 @@ function createApp() {
   if (env.NODE_ENV !== "test") {
     app.use((0, import_morgan.default)("dev"));
   }
-  app.use(import_express7.default.json({ limit: "256kb" }));
+  app.use(import_express8.default.json({ limit: "256kb" }));
   if (env.NODE_ENV !== "test") {
     const authLimiter = lib_default({
       windowMs: 15 * 60 * 1e3,
@@ -42602,6 +44214,7 @@ function createApp() {
     }
   });
   app.use("/api/auth", authRouter);
+  app.use("/api/courses", coursesRouter);
   app.use("/api/students", studentsRouter);
   app.use("/api/groups", groupsRouter);
   app.use("/api/assignments", assignmentsRouter);
