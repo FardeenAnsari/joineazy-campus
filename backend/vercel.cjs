@@ -41748,7 +41748,7 @@ async function getAssignmentDetail(assignmentId, user) {
   const canAcknowledge = !needsGroup && myStatus === "submitted" && (asgn.submission_type === "individual" || isLeader);
   const waitingForLeaderName = asgn.submission_type === "group" && myGroupRow && myStatus === "submitted" && !isLeader ? myGroupRow.leader_name : null;
   const joinedAfterAck = Boolean(
-    asgn.submission_type === "group" && subPayload?.acknowledgedAt && myGroupRow?.my_joined_at && new Date(myGroupRow.my_joined_at).getTime() > new Date(subPayload.acknowledgedAt).getTime()
+    asgn.submission_type === "group" && subPayload?.acknowledgedAt && subPayload.acknowledgedBy !== user.id && subPayload.submittedBy !== user.id && myGroupRow?.my_joined_at && new Date(myGroupRow.my_joined_at).getTime() > new Date(subPayload.acknowledgedAt).getTime()
   );
   const activeMemberCount = members.filter((m) => m.status === "active").length;
   return {
@@ -42103,7 +42103,7 @@ async function queryCourseTracking(courseId, filters) {
         COALESCE(s.note, '') AS note,
         (a.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS is_overdue,
         (s.submitted_at IS NOT NULL AND s.submitted_at > a.due_date) AS is_late,
-        (a.submission_type = 'group' AND s.acknowledged_at IS NOT NULL AND sg.joined_at IS NOT NULL AND sg.joined_at > s.acknowledged_at) AS joined_after_ack
+        (a.submission_type = 'group' AND s.acknowledged_at IS NOT NULL AND s.acknowledged_by <> u.id AND s.submitted_by <> u.id AND sg.joined_at IS NOT NULL AND sg.joined_at > s.acknowledged_at) AS joined_after_ack
       FROM assignments a
       JOIN course_enrollments ce ON ce.course_id = a.course_id
       JOIN users u ON u.id = ce.student_id

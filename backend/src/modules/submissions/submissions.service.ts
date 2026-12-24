@@ -417,6 +417,8 @@ export async function getAssignmentDetail(assignmentId: string, user: AuthUser):
   const joinedAfterAck = Boolean(
     asgn.submission_type === 'group' &&
       subPayload?.acknowledgedAt &&
+      subPayload.acknowledgedBy !== user.id &&
+      subPayload.submittedBy !== user.id &&
       myGroupRow?.my_joined_at &&
       new Date(myGroupRow.my_joined_at).getTime() > new Date(subPayload.acknowledgedAt).getTime()
   );

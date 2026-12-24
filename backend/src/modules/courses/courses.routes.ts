@@ -135,7 +135,7 @@ async function queryCourseTracking(
         COALESCE(s.note, '') AS note,
         (a.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS is_overdue,
         (s.submitted_at IS NOT NULL AND s.submitted_at > a.due_date) AS is_late,
-        (a.submission_type = 'group' AND s.acknowledged_at IS NOT NULL AND sg.joined_at IS NOT NULL AND sg.joined_at > s.acknowledged_at) AS joined_after_ack
+        (a.submission_type = 'group' AND s.acknowledged_at IS NOT NULL AND s.acknowledged_by <> u.id AND s.submitted_by <> u.id AND sg.joined_at IS NOT NULL AND sg.joined_at > s.acknowledged_at) AS joined_after_ack
       FROM assignments a
       JOIN course_enrollments ce ON ce.course_id = a.course_id
       JOIN users u ON u.id = ce.student_id

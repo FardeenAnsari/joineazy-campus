@@ -287,7 +287,15 @@ export async function seedDatabase(): Promise<void> {
           `INSERT INTO group_members (group_id, course_id, user_id, member_role, status, invited_by, joined_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7)
            ON CONFLICT (group_id, user_id) DO NOTHING`,
-          [g.id, g.courseId, m.userId, m.role, m.status, g.leaderId, m.status === 'active' ? new Date().toISOString() : null]
+          [
+            g.id,
+            g.courseId,
+            m.userId,
+            m.role,
+            m.status,
+            g.leaderId,
+            m.status === 'active' ? new Date(Date.now() - 14 * 86_400_000).toISOString() : null,
+          ]
         );
       }
     });
