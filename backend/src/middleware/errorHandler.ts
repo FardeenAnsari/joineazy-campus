@@ -42,6 +42,12 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     });
     return;
   }
+  if (pgErr?.code === '23514') {
+    res.status(409).json({
+      error: { code: 'CONSTRAINT_VIOLATION', message: 'Operation violates a data integrity rule.' },
+    });
+    return;
+  }
 
   console.error('[api] Unhandled error:', err);
   res.status(500).json({
