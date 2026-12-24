@@ -13,8 +13,10 @@ const __dirname = path.dirname(__filename);
 export async function runMigrations(): Promise<string[]> {
   const client = await pool.connect();
   const applied: string[] = [];
+  const LOCK_ID = 8421002;
 
   try {
+    await client.query('SELECT pg_advisory_lock($1)', [LOCK_ID]);
     await client.query(`
       CREATE TABLE IF NOT EXISTS schema_migrations (
         id SERIAL PRIMARY KEY,
@@ -47,6 +49,7 @@ export async function runMigrations(): Promise<string[]> {
       }
     }
   } finally {
+    await client.query('SELECT pg_advisory_unlock($1)', [LOCK_ID]).catch(() => {});
     client.release();
   }
 
