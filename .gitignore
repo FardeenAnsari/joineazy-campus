@@ -30,7 +30,14 @@ docs/submission/*.fdb_latexmk
 docs/submission/*.synctex.gz
 docs/submission/*.png
 
-# Verification screenshots & local-only docs/media
+# Verification screenshots & local-only media drafts
 .verify/
 .hallmark/
-docs/
+docs/architecture.candidate.json
+docs/architecture.html
+docs/submission/
+docs/media/*
+!docs/media/*.png
+!docs/media/round2-demo.gif
+docs/media/raw/
+docs/media/raw-full/
