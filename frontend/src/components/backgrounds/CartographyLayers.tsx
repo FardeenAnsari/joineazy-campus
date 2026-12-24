@@ -1,10 +1,9 @@
 /**
  * Layered architectural cartography and topographic background primitives.
- * Combines Animate UI's interactive TopographyBackground with Magic UI-style dot/grid patterns
- * and subtle Aceternity-inspired SVG contour pulses. All animations respect prefers-reduced-motion.
+ * Provides lightweight inline SVG dot/grid/contour layers. The heavy interactive WebGL
+ * AuthTopographyCanvas lives in its own lazy-loaded module so workspace routes skip it.
  */
 import * as React from 'react';
-import { TopographyBackground } from '@/components/animate-ui/backgrounds/topography';
 import { cn } from '@/lib/utils';
 
 /** Magic UI-style radial-masked dot matrix SVG pattern. */
@@ -58,108 +57,6 @@ export function ArchitecturalGridPattern({
       </defs>
       <rect width="100%" height="100%" fill={`url(#grid-${id})`} />
     </svg>
-  );
-}
-
-/**
- * Expressive Deep Spruce Obsidian login canvas:
- * real Animate UI interactive TopographyBackground + architectural grid + interconnected survey nodes.
- */
-export function AuthTopographyCanvas({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn(
-        'pointer-events-none absolute inset-0 overflow-hidden bg-[var(--spruce-950)]',
-        className
-      )}
-    >
-      {/* Subtle deep spruce radial elevation depth (no generic purple-blue gradients). */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse 75% 65% at 18% 22%, rgba(28, 56, 46, 0.52) 0%, transparent 62%), radial-gradient(ellipse 55% 48% at 86% 78%, rgba(229, 138, 60, 0.14) 0%, transparent 58%)',
-        }}
-      />
-
-      {/* Fine masked architectural coordinate grid. */}
-      <ArchitecturalGridPattern
-        size={72}
-        color="rgba(138, 155, 145, 0.08)"
-        className="[mask-image:radial-gradient(ellipse_85%_80%_at_35%_45%,black_25%,transparent_100%)]"
-      />
-
-      {/* Dot matrix accents on outer corners. */}
-      <DotMatrixPattern
-        spacing={26}
-        radius={1}
-        color="rgba(138, 155, 145, 0.18)"
-        className="[mask-image:radial-gradient(ellipse_70%_70%_at_80%_20%,black_10%,transparent_75%)]"
-      />
-
-      {/* Live interactive Animate UI marching-squares contour engine. */}
-      <TopographyBackground
-        interactive
-        levels={11}
-        speed={0.2}
-        scale={1.08}
-        peak={0.82}
-        transition={{ stiffness: 14, damping: 18, mass: 3.2 }}
-        lineColor="rgba(138, 155, 145, 0.28)"
-        className="pointer-events-none absolute inset-0 opacity-60"
-      />
-
-      {/* Flowing hand-crafted cartographic highlight contours + interconnected nodes. */}
-      <svg
-        viewBox="0 0 960 900"
-        preserveAspectRatio="xMidYMid slice"
-        className="animate-topo-drift absolute inset-0 h-full w-full"
-      >
-        <path
-          d="M-40 240 C 120 190, 220 320, 390 280 S 660 150, 820 210 S 960 310, 1020 270"
-          fill="none"
-          stroke="rgba(229, 138, 60, 0.28)"
-          strokeWidth="1.25"
-        />
-        <path
-          d="M-60 285 C 130 230, 235 365, 415 320 S 675 190, 855 250 S 980 350, 1040 310"
-          fill="none"
-          stroke="rgba(229, 138, 60, 0.48)"
-          strokeWidth="1.5"
-          className="animate-topo-pulse"
-        />
-        <path
-          d="M-20 680 C 170 610, 290 740, 470 695 S 730 560, 990 640"
-          fill="none"
-          stroke="rgba(138, 155, 145, 0.2)"
-          strokeWidth="1"
-        />
-        <path
-          d="M-20 718 C 185 648, 305 776, 485 732 S 755 598, 1010 680"
-          fill="none"
-          stroke="rgba(78, 201, 155, 0.22)"
-          strokeWidth="1.15"
-        />
-        {/* Delicate survey connection nodes. */}
-        <g stroke="rgba(138, 155, 145, 0.22)" strokeWidth="0.9">
-          <line x1="168" y1="228" x2="318" y2="294" />
-          <line x1="318" y1="294" x2="546" y2="220" />
-          <line x1="546" y1="220" x2="734" y2="196" />
-          <line x1="264" y1="676" x2="452" y2="700" />
-          <line x1="452" y1="700" x2="686" y2="620" />
-        </g>
-        <g>
-          <circle cx="168" cy="228" r="2.5" fill="#E58A3C" opacity="0.6" />
-          <circle cx="318" cy="294" r="3" fill="#8A9B91" opacity="0.55" />
-          <circle cx="546" cy="220" r="2.5" fill="#E58A3C" opacity="0.5" />
-          <circle cx="734" cy="196" r="2" fill="#8A9B91" opacity="0.5" />
-          <circle cx="264" cy="676" r="2" fill="#4EC99B" opacity="0.45" />
-          <circle cx="452" cy="700" r="2.5" fill="#8A9B91" opacity="0.5" />
-          <circle cx="686" cy="620" r="2" fill="#E58A3C" opacity="0.45" />
-        </g>
-      </svg>
-    </div>
   );
 }
 

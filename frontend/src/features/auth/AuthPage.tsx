@@ -1,106 +1,220 @@
 /**
  * Split architectural Login / Register page.
- * Left pane: expressive Deep Spruce Obsidian (#0C1110) with live Animate UI TopographyBackground,
- * grid patterns, and survey contours. Right pane: crisp elevated white auth card.
+ * Signature Moment #6 (Living auth screen): the lazy-loaded contour map speeds up while
+ * a request is pending, valid inputs draw an emerald underline, and errors trigger one short
+ * interruptible nudge. Seeded quick-fill buttons are gated behind VITE_SHOW_DEMO_LOGIN.
  */
 import * as React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
-import { motion, useReducedMotion } from 'motion/react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowDown, ArrowRight, CheckCircle2, ExternalLink, Layers, PlayCircle, ShieldCheck, Users } from 'lucide-react';
 import { toast } from 'sonner';
-import { AuthTopographyCanvas, CampusMark, DarkPanelContours } from '@/components/backgrounds/CartographyLayers';
+import { CampusMark, DarkPanelContours } from '@/components/backgrounds/CartographyLayers';
 import { Button } from '@/components/ui/button';
 import { Field, Input } from '@/components/ui/input';
 import { apiRequest, ApiError } from '@/lib/api';
 import { useAuthStore } from '@/store/authStore';
-import { EASE_OUT } from '@/components/motion/MotionPrimitives';
-import type { User } from '@/types';
+import { cn } from '@/lib/utils';
+import type { AuthResponse } from '@/types';
+
+const AuthTopographyCanvas = React.lazy(
+  () => import('@/components/backgrounds/AuthTopographyCanvas')
+);
+
+const SHOW_DEMO_LOGIN = import.meta.env.VITE_SHOW_DEMO_LOGIN === 'true';
 
 const DEMO_ACCOUNTS = [
   {
     label: 'Professor',
-    name: 'Dr. Vikram Mehta',
     email: 'prof.mehta@joineazy.edu',
     pass: 'CampusAdmin!26',
-    note: 'Admin analytics',
+    note: 'CS401 & CS408',
+  },
+  {
+    label: 'Leader',
+    email: 'aarav.sharma@joineazy.edu',
+    pass: 'StudentPass!26',
+    note: '3 courses',
   },
   {
     label: 'Student',
-    name: 'Aarav Sharma',
-    email: 'aarav.sharma@joineazy.edu',
+    email: 'priya.nair@joineazy.edu',
     pass: 'StudentPass!26',
-    note: 'Meridian leader',
-  },
-  {
-    label: 'Invited',
-    name: 'Rohan Verma',
-    email: 'rohan.verma@joineazy.edu',
-    pass: 'StudentPass!26',
-    note: 'Pending invite',
+    note: 'Mixed roles',
   },
 ];
 
 const FULL_DEMO_URL = 'https://drive.google.com/file/d/1STmisUPGrRMZDeYzMdrtoSvol7G0-6tM/view?usp=sharing';
 const GITHUB_URL = 'https://github.com/FardeenAnsari/joineazy-campus';
 
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+type FieldKey = 'fullName' | 'studentId' | 'email' | 'password';
+
+function validateField(key: FieldKey, value: string, mode: 'login' | 'register'): string {
+  const trimmed = value.trim();
+  if (key === 'fullName' && mode === 'register') {
+    if (!trimmed) return 'Enter your full name.';
+    if (trimmed.length < 2) return 'Name must be at least 2 characters.';
+  }
+  if (key === 'studentId' && mode === 'register' && trimmed) {
+    if (trimmed.length < 3 || trimmed.length > 32) {
+      return 'Student ID must be 3 to 32 characters.';
+    }
+  }
+  if (key === 'email') {
+    if (!trimmed) return 'Enter your campus email.';
+    if (!EMAIL_RE.test(trimmed)) return 'Enter a valid email address.';
+  }
+  if (key === 'password') {
+    if (!value) return 'Enter your password.';
+    if (mode === 'register' && value.length < 8) {
+      return 'Password must be at least 8 characters.';
+    }
+  }
+  return '';
+}
+
+function ValidUnderline({ visible }: { visible: boolean }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn(
+        'pointer-events-none block h-[2px] w-full origin-left rounded-full bg-[var(--success)] transition-transform duration-180 ease-[var(--ease-out)]',
+        visible ? 'scale-x-100' : 'scale-x-0'
+      )}
+    />
+  );
+}
+
 export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const setSession = useAuthStore((s) => s.setSession);
-  const shouldReduceMotion = useReducedMotion();
+  const consumeReturnPath = useAuthStore((s) => s.consumeReturnPath);
 
   const [fullName, setFullName] = React.useState('');
   const [studentId, setStudentId] = React.useState('');
   const [email, setEmail] = React.useState('');
   const [password, setPassword] = React.useState('');
-  const [error, setError] = React.useState('');
+  const [touched, setTouched] = React.useState<Partial<Record<FieldKey, boolean>>>({});
+  const [fieldErrors, setFieldErrors] = React.useState<Partial<Record<FieldKey, string>>>({});
+  const [formError, setFormError] = React.useState('');
+  const [nudgeKey, setNudgeKey] = React.useState(0);
   const [submitting, setSubmitting] = React.useState(false);
 
+  const shouldReduceMotion = React.useMemo(
+    () =>
+      typeof window !== 'undefined' &&
+      Boolean(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches),
+    []
+  );
+
   React.useEffect(() => {
-    setError('');
+    setFormError('');
+    setFieldErrors({});
+    setTouched({});
   }, [mode]);
+
+  function getValue(key: FieldKey): string {
+    if (key === 'fullName') return fullName;
+    if (key === 'studentId') return studentId;
+    if (key === 'email') return email;
+    return password;
+  }
+
+  function handleBlur(key: FieldKey) {
+    setTouched((prev) => ({ ...prev, [key]: true }));
+    setFieldErrors((prev) => ({ ...prev, [key]: validateField(key, getValue(key), mode) }));
+  }
+
+  function handleChange(key: FieldKey, value: string) {
+    if (key === 'fullName') setFullName(value);
+    if (key === 'studentId') setStudentId(value);
+    if (key === 'email') setEmail(value);
+    if (key === 'password') setPassword(value);
+    if (touched[key]) {
+      setFieldErrors((prev) => ({ ...prev, [key]: validateField(key, value, mode) }));
+    }
+    if (formError) setFormError('');
+  }
+
+  function isFieldValid(key: FieldKey): boolean {
+    const val = getValue(key);
+    if (key === 'studentId' && !val.trim()) return false;
+    return Boolean(touched[key] && val && !validateField(key, val, mode));
+  }
 
   function fillDemo(account: (typeof DEMO_ACCOUNTS)[number]) {
     setEmail(account.email);
     setPassword(account.pass);
-    setError('');
-    if (mode === 'register') {
-      navigate('/login');
-    }
+    setTouched({ email: true, password: true });
+    setFieldErrors({});
+    setFormError('');
+    if (mode === 'register') navigate('/login');
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setError('');
+    const keys: FieldKey[] =
+      mode === 'register' ? ['fullName', 'studentId', 'email', 'password'] : ['email', 'password'];
+    const nextErrors: Partial<Record<FieldKey, string>> = {};
+    const nextTouched: Partial<Record<FieldKey, boolean>> = {};
+    for (const k of keys) {
+      nextTouched[k] = true;
+      const err = validateField(k, getValue(k), mode);
+      if (err) nextErrors[k] = err;
+    }
+    setTouched(nextTouched);
+    setFieldErrors(nextErrors);
+
+    if (Object.keys(nextErrors).length > 0) {
+      setNudgeKey((k) => k + 1);
+      return;
+    }
+
+    setFormError('');
     setSubmitting(true);
 
     try {
-      if (mode === 'login') {
-        const res = await apiRequest<{ token: string; user: User }>('/auth/login', {
-          method: 'POST',
-          bodyJson: { email, password },
-        });
-        setSession(res.token, res.user);
-        toast.success(`Welcome back, ${res.user.fullName}`);
-        navigate(res.user.role === 'admin' ? '/admin' : '/assignments', { replace: true });
-      } else {
-        const res = await apiRequest<{ token: string; user: User }>('/auth/register', {
-          method: 'POST',
-          bodyJson: {
-            fullName,
-            email,
-            password,
-            ...(studentId.trim() ? { studentId: studentId.trim() } : {}),
-          },
-        });
-        setSession(res.token, res.user);
-        toast.success('Student account created');
-        navigate('/assignments', { replace: true });
-      }
+      const res =
+        mode === 'login'
+          ? await apiRequest<AuthResponse>('/auth/login', {
+              method: 'POST',
+              bodyJson: { email: email.trim(), password },
+            })
+          : await apiRequest<AuthResponse>('/auth/register', {
+              method: 'POST',
+              bodyJson: {
+                fullName: fullName.trim(),
+                email: email.trim(),
+                password,
+                ...(studentId.trim() ? { studentId: studentId.trim() } : {}),
+              },
+            });
+
+      setSession(res.token, res.user, res.redirectTo);
+      toast.success(
+        mode === 'login' ? `Welcome back, ${res.user.fullName}` : 'Student account created'
+      );
+
+      // Follow return path only when it stays inside the server-authorized role space.
+      const nextParam = searchParams.get('next') || consumeReturnPath();
+      const target =
+        nextParam && nextParam.startsWith(res.redirectTo) && !nextParam.startsWith('//')
+          ? nextParam
+          : res.redirectTo;
+      navigate(target, { replace: true });
     } catch (err) {
+      setNudgeKey((k) => k + 1);
       if (err instanceof ApiError) {
-        setError(err.message);
+        if (err.code === 'EMAIL_IN_USE') {
+          setFieldErrors((prev) => ({ ...prev, email: err.message }));
+        } else if (err.code === 'STUDENT_ID_IN_USE') {
+          setFieldErrors((prev) => ({ ...prev, studentId: err.message }));
+        }
+        setFormError(err.message);
       } else {
-        setError('Unable to complete request. Please try again.');
+        setFormError('Unable to reach the server. Check your connection and try again.');
       }
     } finally {
       setSubmitting(false);
@@ -108,220 +222,244 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   }
 
   return (
-    <div className="min-h-[100dvh] w-full bg-[var(--spruce-950)]">
-      <div className="relative flex min-h-[100dvh] w-full flex-col lg:flex-row bg-[var(--spruce-950)]">
-        {/* Expressive animated topographic background spans the hero shell. */}
-        <AuthTopographyCanvas />
-
-      {/* Left architectural introduction */}
-      <section className="relative z-10 flex flex-1 flex-col justify-between p-6 sm:p-10 lg:p-14 text-[var(--ink-on-dark)]">
-        <div className="flex items-center gap-3">
-          <CampusMark className="h-9 w-9" />
-          <div>
-            <p className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--ink-on-dark)]">
-              Joineazy Campus
-            </p>
-            <p className="text-[12.5px] text-[var(--ink-on-dark-subtle)]">
-              Submission &amp; studio coordination
-            </p>
-          </div>
-        </div>
-
-        <motion.div
-          initial={{ opacity: 0, transform: 'translateY(12px)' }}
-          animate={{ opacity: 1, transform: 'translateY(0px)' }}
-          transition={{ duration: 0.45, ease: EASE_OUT }}
-          className="my-10 max-w-xl lg:my-0"
+    <div id="top" className="min-h-[100dvh] w-full bg-[var(--spruce-950)]">
+      <div className="relative flex min-h-[100dvh] w-full flex-col bg-[var(--spruce-950)] lg:flex-row">
+        <React.Suspense
+          fallback={
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 bg-[var(--spruce-950)]"
+            />
+          }
         >
-          <h1 className="font-display text-[32px] font-semibold leading-[1.12] tracking-[-0.03em] text-[var(--ink-on-dark)] sm:text-[42px]">
-            Coordinate student groups and verify every submission.
-          </h1>
-          <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--ink-on-dark-muted)]">
-            Form project teams by email or student ID, open faculty OneDrive folders, and confirm hand-ins through a two-step check.
-          </p>
+          <AuthTopographyCanvas speed={submitting ? 0.78 : 0.2} />
+        </React.Suspense>
 
-          <dl className="mt-9 grid gap-4 sm:grid-cols-3 lg:max-w-lg">
-            <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
-              <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
-                <Users className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
-                Group invites
-              </dt>
-              <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                Email or student ID lookup with accept flow.
-              </dd>
+        {/* Left architectural introduction */}
+        <section className="relative z-10 flex flex-1 flex-col justify-between p-6 text-[var(--ink-on-dark)] sm:p-10 lg:p-14">
+          <div className="flex items-center gap-3">
+            <CampusMark className="h-9 w-9" />
+            <div>
+              <p className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--ink-on-dark)]">
+                Joineazy Campus
+              </p>
+              <p className="text-[12.5px] text-[var(--ink-on-dark-subtle)]">
+                Course groups &amp; verified submissions
+              </p>
             </div>
-            <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
-              <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
-                <ShieldCheck className="h-4 w-4 text-[var(--success-dark)]" aria-hidden="true" />
-                Two-step verify
-              </dt>
-              <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                Server rejects skipped confirmation steps.
-              </dd>
-            </div>
-            <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
-              <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
-                <Layers className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
-                Live analytics
-              </dt>
-              <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                Group-wise and student-wise faculty tracking.
-              </dd>
-            </div>
-          </dl>
-        </motion.div>
-
-        <div className="hidden items-center justify-between gap-4 text-[12.5px] text-[var(--ink-on-dark-subtle)] lg:flex">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success-dark)]" aria-hidden="true" />
-            <span>Interactive contour map responds to pointer movement and click ripples.</span>
           </div>
-          <a
-            href="#about"
-            className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--ink-on-dark-muted)] hover:text-[var(--amber)] transition-colors"
+
+          <div className="my-10 max-w-xl page-unfold lg:my-0">
+            <h1 className="font-display text-[32px] font-semibold leading-[1.12] tracking-[-0.03em] text-[var(--ink-on-dark)] sm:text-[42px]">
+              Coordinate course groups and verify every submission.
+            </h1>
+            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--ink-on-dark-muted)]">
+              Enrol across courses, form one team per course, upload to OneDrive, and let the group leader acknowledge once for everyone.
+            </p>
+
+            <dl className="mt-9 grid gap-4 sm:grid-cols-3 lg:max-w-lg">
+              <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
+                <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
+                  <Users className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
+                  Course teams
+                </dt>
+                <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
+                  One active group per student per course.
+                </dd>
+              </div>
+              <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
+                <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
+                  <ShieldCheck className="h-4 w-4 text-[var(--success-dark)]" aria-hidden="true" />
+                  Leader ack
+                </dt>
+                <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
+                  One acknowledgement reflected to every member.
+                </dd>
+              </div>
+              <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
+                <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
+                  <Layers className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
+                  Course tracking
+                </dt>
+                <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
+                  Filter pending, submitted, acknowledged, and overdue.
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="hidden items-center justify-between gap-4 text-[12.5px] text-[var(--ink-on-dark-subtle)] lg:flex">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success-dark)]" aria-hidden="true" />
+              <span aria-live="polite">
+                {submitting
+                  ? 'Signing you in — contour terrain accelerating.'
+                  : 'Interactive contour map responds to pointer movement and click ripples.'}
+              </span>
+            </div>
+            <a
+              href="#about"
+              className="inline-flex shrink-0 items-center gap-1.5 font-medium text-[var(--ink-on-dark-muted)] transition-colors hover:text-[var(--amber)]"
+            >
+              About &amp; demo
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </section>
+
+        {/* Right elevated auth card */}
+        <section className="relative z-10 flex w-full items-center justify-center p-5 sm:p-10 lg:w-[46%] lg:p-12">
+          <div
+            key={nudgeKey}
+            className={cn(
+              'w-full max-w-[432px] rounded-[var(--radius-xl)] border border-[var(--border-card-light)] bg-[var(--surface)] p-6 shadow-[var(--shadow-auth-card)] sm:p-8',
+              nudgeKey > 0 && 'auth-nudge'
+            )}
           >
-            About &amp; demo
-            <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-          </a>
-        </div>
-      </section>
-
-      {/* Right clean elevated white card anchored against dark spruce terrain */}
-      <section className="relative z-10 flex w-full items-center justify-center p-5 sm:p-10 lg:w-[46%] lg:p-12">
-        <motion.div
-          initial={{ opacity: 0, transform: 'translateY(14px)' }}
-          animate={{ opacity: 1, transform: 'translateY(0px)' }}
-          transition={{ duration: 0.36, ease: EASE_OUT }}
-          className="w-full max-w-[432px] rounded-[var(--radius-xl)] border border-[var(--border-card-light)] bg-[var(--surface)] p-6 shadow-[var(--shadow-auth-card)] sm:p-8"
-        >
-          {/* Mode switcher */}
-          <div className="mb-6 flex rounded-[var(--radius-md)] bg-[var(--surface-subtle)] p-1">
-            <Link
-              to="/login"
-              className={`flex-1 rounded-[var(--radius-sm)] py-2 text-center text-[13.5px] font-medium transition-colors ${
-                mode === 'login'
-                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
-                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              Sign in
-            </Link>
-            <Link
-              to="/register"
-              className={`flex-1 rounded-[var(--radius-sm)] py-2 text-center text-[13.5px] font-medium transition-colors ${
-                mode === 'register'
-                  ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
-                  : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
-              }`}
-            >
-              Create account
-            </Link>
-          </div>
-
-          <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[var(--ink)]">
-            {mode === 'login' ? 'Sign in to your workspace' : 'Register as a student'}
-          </h2>
-          <p className="mt-1.5 text-[14px] text-[var(--ink-muted)]">
-            {mode === 'login'
-              ? 'Use your campus email and password, or choose a demo profile below.'
-              : 'New accounts join as students. Leave Student ID blank to auto-assign one.'}
-          </p>
-
-          <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-            {mode === 'register' ? (
-              <>
-                <Field label="Full name" htmlFor="full-name">
-                  <Input
-                    id="full-name"
-                    autoComplete="name"
-                    required
-                    minLength={2}
-                    placeholder="e.g. Fardeen Ansari"
-                    value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
-                  />
-                </Field>
-                <Field
-                  label="Student ID (optional)"
-                  htmlFor="student-id"
-                  hint="Peers can invite you using this ID or your email."
-                >
-                  <Input
-                    id="student-id"
-                    autoCapitalize="characters"
-                    placeholder="e.g. CS2026-042"
-                    value={studentId}
-                    onChange={(e) => setStudentId(e.target.value)}
-                  />
-                </Field>
-              </>
-            ) : null}
-
-            <Field label="Campus email" htmlFor="email">
-              <Input
-                id="email"
-                type="email"
-                autoComplete="email"
-                autoCapitalize="none"
-                required
-                placeholder="name@joineazy.edu"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </Field>
-
-            <Field label="Password" htmlFor="password">
-              <Input
-                id="password"
-                type="password"
-                autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
-                required
-                minLength={mode === 'register' ? 8 : 1}
-                placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </Field>
-
-            {error ? (
-              <div
-                role="alert"
-                className="rounded-[var(--radius-md)] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[13px] text-[var(--danger)]"
+            <div className="mb-6 flex rounded-[var(--radius-md)] bg-[var(--surface-subtle)] p-1">
+              <Link
+                to="/login"
+                className={cn(
+                  'flex min-h-[38px] flex-1 items-center justify-center rounded-[var(--radius-sm)] text-[13.5px] font-medium transition-colors',
+                  mode === 'login'
+                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                )}
               >
-                {error}
+                Sign in
+              </Link>
+              <Link
+                to="/register"
+                className={cn(
+                  'flex min-h-[38px] flex-1 items-center justify-center rounded-[var(--radius-sm)] text-[13.5px] font-medium transition-colors',
+                  mode === 'register'
+                    ? 'bg-[var(--surface)] text-[var(--ink)] shadow-xs'
+                    : 'text-[var(--ink-muted)] hover:text-[var(--ink)]'
+                )}
+              >
+                Create account
+              </Link>
+            </div>
+
+            <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[var(--ink)]">
+              {mode === 'login' ? 'Sign in to your workspace' : 'Register as a student'}
+            </h2>
+            <p className="mt-1.5 text-[14px] text-[var(--ink-muted)]">
+              {mode === 'login'
+                ? 'Use your campus email and password to open your courses.'
+                : 'New accounts join as students. Leave Student ID blank to auto-assign one.'}
+            </p>
+
+            <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+              {mode === 'register' ? (
+                <>
+                  <Field label="Full name" htmlFor="full-name" error={fieldErrors.fullName}>
+                    <Input
+                      id="full-name"
+                      autoComplete="name"
+                      hasError={Boolean(fieldErrors.fullName)}
+                      placeholder="e.g. Fardeen Ansari"
+                      value={fullName}
+                      onBlur={() => handleBlur('fullName')}
+                      onChange={(e) => handleChange('fullName', e.target.value)}
+                    />
+                    <ValidUnderline visible={isFieldValid('fullName')} />
+                  </Field>
+                  <Field
+                    label="Student ID (optional)"
+                    htmlFor="student-id"
+                    error={fieldErrors.studentId}
+                    hint="Peers invite you using this ID or your email."
+                  >
+                    <Input
+                      id="student-id"
+                      autoCapitalize="characters"
+                      hasError={Boolean(fieldErrors.studentId)}
+                      placeholder="e.g. CS2026-042"
+                      value={studentId}
+                      onBlur={() => handleBlur('studentId')}
+                      onChange={(e) => handleChange('studentId', e.target.value)}
+                    />
+                    <ValidUnderline visible={isFieldValid('studentId')} />
+                  </Field>
+                </>
+              ) : null}
+
+              <Field label="Campus email" htmlFor="email" error={fieldErrors.email}>
+                <Input
+                  id="email"
+                  type="email"
+                  autoComplete="email"
+                  autoCapitalize="none"
+                  hasError={Boolean(fieldErrors.email)}
+                  placeholder="name@joineazy.edu"
+                  value={email}
+                  onBlur={() => handleBlur('email')}
+                  onChange={(e) => handleChange('email', e.target.value)}
+                />
+                <ValidUnderline visible={isFieldValid('email')} />
+              </Field>
+
+              <Field label="Password" htmlFor="password" error={fieldErrors.password}>
+                <Input
+                  id="password"
+                  type="password"
+                  autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
+                  hasError={Boolean(fieldErrors.password)}
+                  placeholder={mode === 'register' ? 'Minimum 8 characters' : 'Enter your password'}
+                  value={password}
+                  onBlur={() => handleBlur('password')}
+                  onChange={(e) => handleChange('password', e.target.value)}
+                />
+                <ValidUnderline visible={isFieldValid('password')} />
+              </Field>
+
+              {formError ? (
+                <div
+                  role="alert"
+                  className="rounded-[var(--radius-md)] border border-[var(--danger-border)] bg-[var(--danger-soft)] px-3.5 py-2.5 text-[13px] text-[var(--danger)]"
+                >
+                  {formError}
+                </div>
+              ) : null}
+
+              <Button type="submit" variant="primary" size="lg" loading={submitting} className="w-full">
+                {submitting
+                  ? mode === 'login'
+                    ? 'Signing in…'
+                    : 'Creating account…'
+                  : mode === 'login'
+                    ? 'Sign in'
+                    : 'Create student account'}
+                {submitting ? null : <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+              </Button>
+            </form>
+
+            {SHOW_DEMO_LOGIN ? (
+              <div className="mt-6 border-t border-[var(--border)] pt-5">
+                <p className="text-[12.5px] font-medium text-[var(--ink-muted)]">
+                  Quick-fill demo accounts
+                </p>
+                <div className="mt-2.5 grid grid-cols-3 gap-2">
+                  {DEMO_ACCOUNTS.map((acct) => (
+                    <button
+                      key={acct.email}
+                      type="button"
+                      onClick={() => fillDemo(acct)}
+                      className="press-scale min-h-[48px] cursor-pointer rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-left hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)]"
+                    >
+                      <div className="text-[12.5px] font-semibold text-[var(--ink)]">{acct.label}</div>
+                      <div className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">{acct.note}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
             ) : null}
-
-            <Button type="submit" variant="primary" size="lg" loading={submitting} className="w-full">
-              {mode === 'login' ? 'Sign in' : 'Create student account'}
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </Button>
-          </form>
-
-          {/* Quick-fill seeded accounts for reviewers */}
-          <div className="mt-6 border-t border-[var(--border)] pt-5">
-            <p className="text-[12.5px] font-medium text-[var(--ink-muted)]">
-              Quick-fill seeded demo accounts
-            </p>
-            <div className="mt-2.5 grid grid-cols-3 gap-2">
-              {DEMO_ACCOUNTS.map((acct) => (
-                <button
-                  key={acct.email}
-                  type="button"
-                  onClick={() => fillDemo(acct)}
-                  className="press-scale rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--canvas)] px-2.5 py-2 text-left hover:border-[var(--amber-border)] hover:bg-[var(--amber-soft)] cursor-pointer"
-                >
-                  <div className="text-[12.5px] font-semibold text-[var(--ink)]">{acct.label}</div>
-                  <div className="mt-0.5 truncate text-[11px] text-[var(--ink-muted)]">{acct.note}</div>
-                </button>
-              ))}
-            </div>
           </div>
-        </motion.div>
-      </section>
+        </section>
       </div>
 
-      {/* Footer About section showcasing short desktop and mobile demo videos */}
+      {/* Footer About section showcasing demo previews */}
       <footer
         id="about"
         className="relative overflow-hidden border-t border-[var(--spruce-border)] bg-[var(--spruce-900)] px-6 py-14 text-[var(--ink-on-dark)] sm:px-10 lg:px-14 lg:py-16"
@@ -337,26 +475,26 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 About Joineazy Campus
               </h2>
               <p className="mt-2.5 text-[14.5px] leading-relaxed text-[var(--ink-on-dark-muted)]">
-                Built by Fardeen Ansari with React 19, TypeScript, Tailwind CSS v4, Express, and PostgreSQL (Neon in production, Docker for local dev). Students form project teams by email or student ID, open faculty OneDrive folders, and confirm hand-ins through a two-step check that rejects skipped requests on the server.
+                Built with React 19, TypeScript, Tailwind CSS v4, Express, and PostgreSQL. Version A enforces course-scoped groups, a single shared submissions table, and leader-only group acknowledgement on the server.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <div className="flex shrink-0 flex-wrap items-center gap-3">
               <a
                 href={FULL_DEMO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="press-scale inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--amber-soft-dark)] px-4 text-[13.5px] font-semibold text-[var(--amber)] hover:bg-[var(--amber)] hover:text-[var(--spruce-950)] transition-colors"
+                className="press-scale inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--amber-soft-dark)] px-4 text-[13.5px] font-semibold text-[var(--amber)] transition-colors hover:bg-[var(--amber)] hover:text-[var(--spruce-950)]"
               >
                 <PlayCircle className="h-4 w-4" aria-hidden="true" />
-                Full narrated demo (2m 26s)
+                Round 1 demo video
                 <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
               </a>
               <a
                 href={GITHUB_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="press-scale inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-850)] px-4 text-[13.5px] font-medium text-[var(--ink-on-dark)] hover:border-[var(--ink-on-dark-muted)] transition-colors"
+                className="press-scale inline-flex h-10 items-center gap-2 rounded-[var(--radius-md)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-850)] px-4 text-[13.5px] font-medium text-[var(--ink-on-dark)] transition-colors hover:border-[var(--ink-on-dark-muted)]"
               >
                 GitHub repo
                 <ExternalLink className="h-3.5 w-3.5 text-[var(--ink-on-dark-subtle)]" aria-hidden="true" />
@@ -379,8 +517,8 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 className="block aspect-video w-full bg-[var(--spruce-950)] object-cover"
               />
               <figcaption className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--spruce-border)] px-4 py-3 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                <span className="font-medium text-[var(--ink-on-dark)]">Desktop walkthrough (31s)</span>
-                <span>Login, two-step confirmation, faculty tracking &amp; overview chart</span>
+                <span className="font-medium text-[var(--ink-on-dark)]">Desktop walkthrough</span>
+                <span>Login, group workflow, professor tracking &amp; overview chart</span>
               </figcaption>
             </figure>
 
@@ -400,41 +538,6 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
                 <span className="font-medium text-[var(--ink-on-dark)]">Mobile flow</span> · 390&times;844
               </figcaption>
             </figure>
-          </div>
-
-          <div className="mt-10 flex flex-col gap-3 border-t border-[var(--spruce-border)] pt-6 text-[12.5px] text-[var(--ink-on-dark-subtle)] sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <CampusMark className="h-5 w-5" />
-              <span>Joineazy Campus &middot; Built by Fardeen Ansari</span>
-            </div>
-            <div className="flex flex-wrap items-center gap-5">
-              <a
-                href={FULL_DEMO_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--ink-on-dark)] transition-colors"
-              >
-                Full demo video
-              </a>
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[var(--ink-on-dark)] transition-colors"
-              >
-                Source code
-              </a>
-              <a
-                href="#top"
-                onClick={(e) => {
-                  e.preventDefault();
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                }}
-                className="hover:text-[var(--ink-on-dark)] transition-colors"
-              >
-                Back to sign in
-              </a>
-            </div>
           </div>
         </div>
       </footer>

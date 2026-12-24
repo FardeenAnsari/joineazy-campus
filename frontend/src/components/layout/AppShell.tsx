@@ -96,14 +96,14 @@ export function AppShell({ pendingInviteCount = 0 }: { pendingInviteCount?: numb
   const navItems: NavItem[] =
     user?.role === 'admin'
       ? [
-          { to: '/admin', label: 'Overview', icon: LayoutDashboard, end: true },
-          { to: '/admin/assignments', label: 'Assignments', icon: BookOpenCheck },
-          { to: '/admin/submissions', label: 'Submissions', icon: ClipboardCheck },
+          { to: '/professor', label: 'Courses', icon: LayoutDashboard, end: true },
+          { to: '/professor/overview', label: 'Analytics', icon: BarChart3 },
+          { to: '/professor/submissions', label: 'Submissions', icon: ClipboardCheck },
         ]
       : [
-          { to: '/assignments', label: 'Assignments', icon: BookOpenCheck },
-          { to: '/groups', label: 'Groups', icon: Users, badge: pendingInviteCount },
-          { to: '/progress', label: 'Progress', icon: TrendingUp },
+          { to: '/student', label: 'Courses', icon: BookOpenCheck, end: true },
+          { to: '/student/groups', label: 'Groups', icon: Users, badge: pendingInviteCount },
+          { to: '/student/progress', label: 'Progress', icon: TrendingUp },
         ];
 
   function handleLogout() {
@@ -195,8 +195,8 @@ export function AppShell({ pendingInviteCount = 0 }: { pendingInviteCount?: numb
           </div>
           <p className="mt-1.5 text-[12px] leading-relaxed text-[var(--ink-on-dark-subtle)]">
             {user?.role === 'admin'
-              ? 'Student confirmations require two server-verified steps after OneDrive upload.'
-              : 'Upload your team deliverable to OneDrive first, then complete both confirmation steps.'}
+              ? 'Group assignments require one member to submit and the group leader to acknowledge.'
+              : 'One active group per course. Upload to OneDrive before recording submission.'}
           </p>
         </div>
       </nav>
@@ -234,6 +234,10 @@ export function AppShell({ pendingInviteCount = 0 }: { pendingInviteCount?: numb
 
   return (
     <div className="flex min-h-[100dvh] w-full bg-[var(--canvas)]">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
+
       {/* Desktop persistent fixed sidebar (stays pinned even when Radix modals lock body scroll) */}
       <aside className="fixed inset-y-0 left-0 z-[var(--z-sticky)] hidden w-[252px] border-r border-[var(--spruce-border)] lg:block">
         {sidebarContent}
@@ -241,12 +245,12 @@ export function AppShell({ pendingInviteCount = 0 }: { pendingInviteCount?: numb
 
       {/* Mobile slide-over drawer */}
       {mobileOpen ? (
-        <div className="fixed inset-0 z-[var(--z-sidebar)] lg:hidden" role="dialog" aria-modal="true">
+        <div className="fixed inset-0 z-[var(--z-sidebar)] lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
           <div
             className="absolute inset-0 bg-[var(--spruce-scrim)] backdrop-blur-[2px]"
             onClick={() => setMobileOpen(false)}
           />
-          <aside className="relative h-full w-[264px] max-w-[82vw] shadow-2xl">
+          <aside className="safe-pb relative h-full w-[264px] max-w-[82vw] shadow-2xl">
             {sidebarContent}
           </aside>
         </div>
@@ -255,13 +259,13 @@ export function AppShell({ pendingInviteCount = 0 }: { pendingInviteCount?: numb
       {/* Main warm off-white workspace */}
       <div className="flex min-w-0 flex-1 flex-col lg:pl-[252px]">
         {/* Compact mobile top bar */}
-        <header className="sticky top-0 z-[var(--z-sticky)] flex h-14 items-center justify-between border-b border-[var(--spruce-border)] bg-[var(--spruce-950)] px-4 text-[var(--ink-on-dark)] lg:hidden">
+        <header className="safe-pt sticky top-0 z-[var(--z-sticky)] flex min-h-14 items-center justify-between border-b border-[var(--spruce-border)] bg-[var(--spruce-950)] px-4 text-[var(--ink-on-dark)] lg:hidden">
           <div className="flex min-w-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open navigation menu"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[var(--ink-on-dark)] hover:bg-[var(--spruce-850)] cursor-pointer"
+              className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[var(--radius-md)] text-[var(--ink-on-dark)] hover:bg-[var(--spruce-850)] cursor-pointer"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>
@@ -271,7 +275,7 @@ export function AppShell({ pendingInviteCount = 0 }: { pendingInviteCount?: numb
           {user ? <ProfileMenu user={user} onLogout={handleLogout} /> : null}
         </header>
 
-        <main className="mx-auto w-full max-w-[1320px] flex-1 pb-12">
+        <main id="main-content" className="safe-pb mx-auto w-full max-w-[1320px] flex-1 pb-12 focus:outline-none" tabIndex={-1}>
           <Outlet />
         </main>
       </div>
