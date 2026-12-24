@@ -50,12 +50,14 @@ describe('Migration 002 backfill from Round 1', () => {
 
       INSERT INTO groups (id, name, code, created_by) VALUES
         ('aaaa1111-1111-4111-8111-111111111111', 'Old Alpha', 'GRP-OLD1', '22222222-2222-4222-8222-222222222222'),
-        ('bbbb1111-1111-4111-8111-111111111111', 'Old Beta', 'GRP-OLD2', '33333333-3333-4333-8333-333333333333');
+        ('bbbb1111-1111-4111-8111-111111111111', 'Old Beta', 'GRP-OLD2', '33333333-3333-4333-8333-333333333333'),
+        ('ffff1111-1111-4111-8111-111111111111', 'Old Gamma', 'GRP-OLD3', '22222222-2222-4222-8222-222222222222');
 
       INSERT INTO group_members (group_id, user_id, member_role, status, joined_at) VALUES
         ('aaaa1111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'leader', 'active', NOW() - INTERVAL '10 days'),
         ('aaaa1111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', 'member', 'active', NOW() - INTERVAL '9 days'),
-        ('bbbb1111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', 'leader', 'active', NOW() - INTERVAL '5 days');
+        ('bbbb1111-1111-4111-8111-111111111111', '33333333-3333-4333-8333-333333333333', 'leader', 'active', NOW() - INTERVAL '5 days'),
+        ('ffff1111-1111-4111-8111-111111111111', '22222222-2222-4222-8222-222222222222', 'leader', 'active', NOW() - INTERVAL '2 days');
 
       INSERT INTO assignments (id, title, description, due_date, onedrive_url, target_scope, created_by) VALUES
         ('cccc1111-1111-4111-8111-111111111111', 'Legacy Task', 'Old description text here', NOW() + INTERVAL '2 days', 'https://onedrive.live.com/?id=legacy', 'all', '11111111-1111-4111-8111-111111111111');
@@ -69,12 +71,15 @@ describe('Migration 002 backfill from Round 1', () => {
     await client.query(m002);
     await client.query('COMMIT');
 
-    const courses = await client.query('SELECT code, professor_id FROM courses');
-    expect(courses.rows).toHaveLength(1);
+    const courses = await client.query('SELECT code, professor_id FROM courses ORDER BY code');
     expect(courses.rows[0].code).toBe('CS401');
     expect(courses.rows[0].professor_id).toBe('11111111-1111-4111-8111-111111111111');
+    // Second led group (Old Gamma) relocated safely to CS401-L1 archive course.
+    expect(courses.rows.some((r: { code: string }) => r.code === 'CS401-L1')).toBe(true);
 
-    const enrollments = await client.query('SELECT COUNT(*)::int AS c FROM course_enrollments');
+    const enrollments = await client.query(
+      "SELECT COUNT(*)::int AS c FROM course_enrollments ce JOIN courses c ON c.id = ce.course_id WHERE c.code = 'CS401'"
+    );
     expect(enrollments.rows[0].c).toBe(2);
 
     const assignments = await client.query('SELECT submission_type, course_id FROM assignments');
@@ -93,14 +98,14 @@ describe('Migration 002 backfill from Round 1', () => {
     expect(subs.rows[1].acknowledged_by).toBeNull();
     expect(subs.rows[1].acknowledged_at).toBeNull();
 
-    // Leader stays active in their led group; partial unique index holds for every student.
-    const activePerStudent = await client.query(`
-      SELECT user_id, COUNT(*)::int AS active_groups
+    // Leader stays active in their led group; partial unique index holds per (course_id, user_id).
+    const activePerCourseStudent = await client.query(`
+      SELECT course_id, user_id, COUNT(*)::int AS active_groups
       FROM group_members
       WHERE status = 'active'
-      GROUP BY user_id
+      GROUP BY course_id, user_id
     `);
-    for (const row of activePerStudent.rows) {
+    for (const row of activePerCourseStudent.rows) {
       expect(row.active_groups).toBeLessThanOrEqual(1);
     }
 

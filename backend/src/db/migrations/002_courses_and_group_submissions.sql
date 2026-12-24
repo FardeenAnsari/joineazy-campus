@@ -39,6 +39,10 @@ DO $$
 DECLARE
   default_prof_id UUID;
   default_course_id UUID;
+  archive_course_id UUID;
+  archive_code TEXT;
+  archive_idx INT := 0;
+  dup_rec RECORD;
   has_legacy_rows BOOLEAN;
 BEGIN
   SELECT EXISTS (SELECT 1 FROM groups) OR EXISTS (SELECT 1 FROM assignments) INTO has_legacy_rows;
@@ -126,8 +130,45 @@ BEGIN
   FROM groups g
   WHERE gm.group_id = g.id AND gm.course_id IS NULL;
 
-  -- If any student held multiple active groups in the same course, keep the oldest active
-  -- group and demote later memberships to 'invited' so the partial unique index holds.
+  -- If any student leads multiple groups in the same course (for example, test groups created in Round 1),
+  -- relocate each extra led group into a deterministic archive course (CS401-L2, CS401-L3, ...)
+  -- so zero groups, leaders, or submissions are lost and course-scoped uniqueness holds cleanly.
+  FOR dup_rec IN
+    SELECT g.id AS group_id,
+           g.leader_id,
+           ROW_NUMBER() OVER (
+             PARTITION BY g.course_id, g.leader_id
+             ORDER BY g.created_at ASC, g.id ASC
+           ) AS leader_rn
+    FROM groups g
+    WHERE g.course_id = default_course_id
+  LOOP
+    IF dup_rec.leader_rn > 1 THEN
+      archive_idx := archive_idx + 1;
+      archive_code := 'CS401-L' || archive_idx::text;
+      INSERT INTO courses (code, title, description, professor_id)
+      VALUES (
+        archive_code,
+        'Legacy Groups Archive (' || archive_idx::text || ')',
+        'Additional groups created before Round 2 course scoping, preserved with zero data loss.',
+        default_prof_id
+      )
+      ON CONFLICT (code) DO UPDATE SET title = courses.title
+      RETURNING id INTO archive_course_id;
+
+      INSERT INTO course_enrollments (course_id, student_id)
+      SELECT archive_course_id, gm.user_id
+      FROM group_members gm
+      WHERE gm.group_id = dup_rec.group_id
+      ON CONFLICT (course_id, student_id) DO NOTHING;
+
+      UPDATE groups SET course_id = archive_course_id WHERE id = dup_rec.group_id;
+      UPDATE group_members SET course_id = archive_course_id WHERE group_id = dup_rec.group_id;
+    END IF;
+  END LOOP;
+
+  -- Also verify the unique constraint cannot collide even when duplicate Round 1 test groups share members.
+  -- Notice: if any non-leader in CS401 STILL holds >1 active row in CS401, demote later memberships to 'invited'.
   WITH ranked AS (
     SELECT gm.id,
            gm.group_id,
