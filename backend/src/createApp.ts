@@ -10,6 +10,7 @@ import { env } from './config/env.js';
 import { pool } from './config/db.js';
 import { HttpError } from './utils/httpError.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { coursesRouter } from './modules/courses/courses.routes.js';
 import { studentsRouter } from './modules/students/students.routes.js';
 import { groupsRouter } from './modules/groups/groups.routes.js';
 import { assignmentsRouter } from './modules/assignments/assignments.routes.js';
@@ -80,6 +81,7 @@ export function createApp() {
   });
 
   app.use('/api/auth', authRouter);
+  app.use('/api/courses', coursesRouter);
   app.use('/api/students', studentsRouter);
   app.use('/api/groups', groupsRouter);
   app.use('/api/assignments', assignmentsRouter);
