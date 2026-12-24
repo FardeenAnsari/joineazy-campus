@@ -32,6 +32,10 @@ const loginSchema = z.object({
 
 export const authRouter = Router();
 
+export function redirectToForRole(role: 'student' | 'admin'): '/student' | '/professor' {
+  return role === 'admin' ? '/professor' : '/student';
+}
+
 authRouter.post(
   '/register',
   validate({ body: registerSchema }),
@@ -74,6 +78,7 @@ authRouter.post(
 
     res.status(201).json({
       token,
+      redirectTo: redirectToForRole(row.role),
       user: {
         id: row.id,
         studentId: row.student_id,
@@ -122,6 +127,7 @@ authRouter.post(
 
     res.json({
       token,
+      redirectTo: redirectToForRole(row.role),
       user: {
         id: row.id,
         studentId: row.student_id,
@@ -139,6 +145,6 @@ authRouter.get(
   '/me',
   requireAuth,
   asyncHandler(async (req, res) => {
-    res.json({ user: req.user });
+    res.json({ user: req.user, redirectTo: redirectToForRole(req.user!.role) });
   })
 );
