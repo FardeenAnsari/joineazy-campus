@@ -48,9 +48,9 @@ Quick-fill buttons appear on `/login` only when `VITE_SHOW_DEMO_LOGIN=true` (ena
 | Student | Priya Nair | `priya.nair@joineazy.edu` | `StudentPass!26` | Member in CS401; leader in CS412 (`CS2026-002`) |
 | Student | Rohan Verma | `rohan.verma@joineazy.edu` | `StudentPass!26` | Pending invite to Meridian Studio in CS401 (`CS2026-003`) |
 | Student | Ananya Iyer | `ananya.iyer@joineazy.edu` | `StudentPass!26` | Ungrouped in CS401 (sees "form or join a group" prompt, `CS2026-006`) |
-| Student | Sanya Gupta | `sanya.gupta@joineazy.edu` | `StudentPass!26` | Solo leader in CS420 (`GRP-SOL8`, `CS2026-010`) |
+| Student | Sanya Gupta | `sanya.gupta@joineazy.edu` | `StudentPass!26` | Solo leader in CS420 (`GRP-SOL8`, `CS2026-204`) |
 
-All 12 seeded students (`CS2026-001` through `CS2026-012`) share password `StudentPass!26`.
+All 12 seeded students (`CS2026-001`–`006` and `CS2026-201`–`206`) share password `StudentPass!26`.
 
 ---
 

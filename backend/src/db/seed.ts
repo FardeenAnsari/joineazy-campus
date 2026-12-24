@@ -81,19 +81,19 @@ export async function seedDatabase(): Promise<void> {
     { id: IDS.meera, sid: 'CS2026-004', name: 'Meera Kulkarni', email: 'meera.kulkarni@joineazy.edu', hash: studentHash, role: 'student', color: '#3E6B5C' },
     { id: IDS.kabir, sid: 'CS2026-005', name: 'Kabir Das', email: 'kabir.das@joineazy.edu', hash: studentHash, role: 'student', color: '#6E7F75' },
     { id: IDS.ananya, sid: 'CS2026-006', name: 'Ananya Iyer', email: 'ananya.iyer@joineazy.edu', hash: studentHash, role: 'student', color: '#8C6239' },
-    { id: IDS.dev, sid: 'CS2026-007', name: 'Dev Patel', email: 'dev.patel@joineazy.edu', hash: studentHash, role: 'student', color: '#1F7458' },
-    { id: IDS.isha, sid: 'CS2026-008', name: 'Isha Deshmukh', email: 'isha.deshmukh@joineazy.edu', hash: studentHash, role: 'student', color: '#4A5A52' },
-    { id: IDS.vikas, sid: 'CS2026-009', name: 'Vikas Menon', email: 'vikas.menon@joineazy.edu', hash: studentHash, role: 'student', color: '#9C4D0C' },
-    { id: IDS.sanya, sid: 'CS2026-010', name: 'Sanya Gupta', email: 'sanya.gupta@joineazy.edu', hash: studentHash, role: 'student', color: '#2E6A6A' },
-    { id: IDS.arjun, sid: 'CS2026-011', name: 'Arjun Reddy', email: 'arjun.reddy@joineazy.edu', hash: studentHash, role: 'student', color: '#5A7868' },
-    { id: IDS.neha, sid: 'CS2026-012', name: 'Neha Joshi', email: 'neha.joshi@joineazy.edu', hash: studentHash, role: 'student', color: '#7A5F3D' },
+    { id: IDS.dev, sid: 'CS2026-201', name: 'Dev Patel', email: 'dev.patel@joineazy.edu', hash: studentHash, role: 'student', color: '#1F7458' },
+    { id: IDS.isha, sid: 'CS2026-202', name: 'Isha Deshmukh', email: 'isha.deshmukh@joineazy.edu', hash: studentHash, role: 'student', color: '#4A5A52' },
+    { id: IDS.vikas, sid: 'CS2026-203', name: 'Vikas Menon', email: 'vikas.menon@joineazy.edu', hash: studentHash, role: 'student', color: '#9C4D0C' },
+    { id: IDS.sanya, sid: 'CS2026-204', name: 'Sanya Gupta', email: 'sanya.gupta@joineazy.edu', hash: studentHash, role: 'student', color: '#2E6A6A' },
+    { id: IDS.arjun, sid: 'CS2026-205', name: 'Arjun Reddy', email: 'arjun.reddy@joineazy.edu', hash: studentHash, role: 'student', color: '#5A7868' },
+    { id: IDS.neha, sid: 'CS2026-206', name: 'Neha Joshi', email: 'neha.joshi@joineazy.edu', hash: studentHash, role: 'student', color: '#7A5F3D' },
   ];
 
   for (const u of users) {
     await pool.query(
       `INSERT INTO users (id, student_id, full_name, email, password_hash, role, avatar_color)
        VALUES ($1, $2, $3, $4, $5, $6, $7)
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT DO NOTHING`,
       [u.id, u.sid, u.name, u.email, u.hash, u.role, u.color]
     );
   }
@@ -133,7 +133,7 @@ export async function seedDatabase(): Promise<void> {
     await pool.query(
       `INSERT INTO courses (id, code, title, description, professor_id)
        VALUES ($1, $2, $3, $4, $5)
-       ON CONFLICT (id) DO NOTHING`,
+       ON CONFLICT DO NOTHING`,
       [c.id, c.code, c.title, c.description, c.professorId]
     );
   }
@@ -286,7 +286,7 @@ export async function seedDatabase(): Promise<void> {
         await client.query(
           `INSERT INTO group_members (group_id, course_id, user_id, member_role, status, invited_by, joined_at)
            VALUES ($1, $2, $3, $4, $5, $6, $7)
-           ON CONFLICT (group_id, user_id) DO NOTHING`,
+           ON CONFLICT DO NOTHING`,
           [
             g.id,
             g.courseId,
