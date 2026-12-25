@@ -223,10 +223,17 @@ Legacy `/api/submissions/:assignmentId/initiate` and `/confirm` remain wired to 
 
 Zero new animation libraries were added. All 6 signature moments use CSS transitions/keyframes, SVG `stroke-dashoffset`, the View Transitions API, and `@property`, honoring `prefers-reduced-motion` and pausing offscreen/when hidden.
 
-- **Entry JS chunk reduction:** `789.9 kB` (`250.2 kB` gzip) -> **`58.2 kB` (`18.2 kB` gzip)** (`-92.6%`) by lazy-loading routes, splitting vendor chunks (`vendor-react`, `vendor-motion`, `vendor-ui`, `vendor-charts`), and isolating `AuthTopographyCanvas` (`19.3 kB` / `7.9 kB` gzip) so workspace routes never download WebGL contour code.
-- **New Round 2 motion JS:** `~4.3 kB` gzip total (`TerrainTile` `1.27 kB`, `DeadlineHorizon` `1.05 kB`, `viewTransition` `0.29 kB`, inline `GroupAckRelay` & `InkStamp`).
+- **Entry JS chunk reduction:** `789.9 kB` (`250.2 kB` gzip) -> **`28.99 kB` (`9.37 kB` gzip)** (`-96.3%` vs Round 1). Recharts (`395.5 kB` / `108.8 kB` gzip) loads only on `/professor/overview`.
+- **Motion isolated strictly to auth canvas:** Replacing `@animate-ui` `Dialog`/`DropdownMenu` with native `radix-ui` primitives + CSS transitions shrank `vendor-motion` from `224.2 kB` (`76.6 kB` gzip) to `84.5 kB` (`30.3 kB` gzip) and removed it entirely from `index.html` preloads and all student/professor workspace routes.
+- **Initial preloaded JS (`index.html`):** `index` (`9.37 kB`) + `vendor-ui` (`49.49 kB`) + `vendor-react` (`97.92 kB`) = **`156.78 kB` gzip** (with zero Google Fonts CDN roundtrips; self-hosted variable WOFF2 `Fraunces` + `Instrument Sans` + `Geist Mono` = `116.9 kB`).
 - **Frame rate under 4x CPU slowdown (Playwright):** **61 FPS** (`49` frames / `801 ms`) on `/student`.
-- **CLS (Playwright `PerformanceObserver`):** `0` on `/login`, `/student`, `/student` (360px), and `/professor/courses/:id?tab=tracking`.
+- **CLS (Playwright `PerformanceObserver`):** `0` on `/login` and `/student` (`0.0003` on professor tracking).
+
+### Quality & Tests
+- **Unified suite (`npm run test:all`):** 4 backend Vitest files (**27/27 tests** covering unit helpers, real Postgres integration, leader/ownership matrix, SQLi/JWT/CORS/413/400 security contracts, migration backfill, and seed idempotency) + **16 frontend helper assertions** (`format`, `viewTransition`, DiceBear URL helper).
+- **CI (`.github/workflows/ci.yml`):** Runs backend/frontend typechecks, builds, Postgres 16 service tests, frontend helper checks, and bundle isolation assertions (`vendor-charts` and `vendor-motion` banned from `index.html` preloads, entry chunk `< 15 kB` gzip).
+- **Zero circular dependencies** (`madge --circular` clean across 41 frontend and 22 backend files).
+- **Avatars:** Deterministic DiceBear v9 (`micah`) SVGs with muted Terrain Atlas backgrounds, fixed `width`/`height`, and automatic offline initials fallback.
 
 ---
 

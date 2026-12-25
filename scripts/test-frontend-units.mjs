@@ -28,7 +28,7 @@ assert.ok(hashString('any-course-id') >= 0);
 // DiceBear avatar URL stability & encoding
 const u1 = getDiceBearAvatarUrl('aarav.sharma@joineazy.edu', 64);
 const u2 = getDiceBearAvatarUrl('priya.nair@joineazy.edu', 64);
-assert.ok(u1.startsWith('https://api.dicebear.com/9.x/notionists-neutral/svg?'));
+assert.ok(u1.startsWith('https://api.dicebear.com/9.x/micah/svg?'));
 assert.ok(u1.includes('seed=aarav.sharma%40joineazy.edu'));
 assert.ok(u1.includes('size=64'));
 assert.notEqual(u1, u2);

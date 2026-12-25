@@ -1,5 +1,5 @@
 /**
- * Deterministic user Avatar backed by DiceBear v9 (notionists-neutral) SVG illustrations
+ * Deterministic user Avatar backed by DiceBear v9 (micah) SVG illustrations
  * with cohesive Terrain Atlas backgrounds and zero-CLS fixed dimensions.
  * Falls back cleanly to a grapheme-safe initials badge if offline or blocked.
  */
@@ -12,7 +12,7 @@ const DICEBEAR_BG = 'd1dbd3,c7d8d0,e6d9c9,d5e1de,e2e6dc,edd8c4';
 
 export function getDiceBearAvatarUrl(seed: string, sizePx: number): string {
   const safeSeed = encodeURIComponent(seed.trim() || 'campus-member');
-  return `https://api.dicebear.com/9.x/notionists-neutral/svg?seed=${safeSeed}&size=${sizePx}&backgroundColor=${DICEBEAR_BG}&backgroundType=solid`;
+  return `https://api.dicebear.com/9.x/micah/svg?seed=${safeSeed}&size=${sizePx}&backgroundColor=${DICEBEAR_BG}&backgroundType=solid`;
 }
 
 export function Avatar({
