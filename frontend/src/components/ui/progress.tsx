@@ -1,9 +1,7 @@
 /**
- * GPU-composited Progress bar (animates transform: scaleX rather than layout width).
- * Inspired by Watermelon UI's Progress pattern with Animate UI / Motion spring timing.
+ * GPU-composited Progress bar using CSS transform: scaleX (zero Motion runtime needed).
+ * Keeps vendor-motion completely out of student and professor workspace chunks.
  */
-import { motion } from 'motion/react';
-import { EASE_OUT } from '@/components/motion/MotionPrimitives';
 import { cn } from '@/lib/utils';
 
 export function ProgressBar({
@@ -24,7 +22,7 @@ export function ProgressBar({
     tone === 'amber'
       ? 'bg-[var(--amber)]'
       : tone === 'teal'
-        ? 'bg-[var(--teal)]'
+        ? 'bg-[var(--mineral-teal)]'
         : dark
           ? 'bg-[var(--success-dark)]'
           : 'bg-[var(--success)]';
@@ -37,17 +35,17 @@ export function ProgressBar({
       aria-valuemax={100}
       aria-label={label}
       className={cn(
-        'relative h-2 w-full overflow-hidden rounded-full',
+        'relative h-[6px] w-full overflow-hidden rounded-full',
         dark ? 'bg-[var(--spruce-track)]' : 'bg-[var(--surface-subtle)]',
         className
       )}
     >
-      <motion.div
-        initial={{ transform: 'scaleX(0)' }}
-        animate={{ transform: `scaleX(${clamped / 100})` }}
-        transition={{ duration: 0.35, ease: EASE_OUT }}
-        style={{ transformOrigin: 'left center' }}
-        className={cn('h-full w-full rounded-full', fillClass)}
+      <div
+        style={{ transform: `scaleX(${clamped / 100})`, transformOrigin: 'left center' }}
+        className={cn(
+          'h-full w-full rounded-full transition-transform duration-300 ease-[var(--ease-out)]',
+          fillClass
+        )}
       />
     </div>
   );

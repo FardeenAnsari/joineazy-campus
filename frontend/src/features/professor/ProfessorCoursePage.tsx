@@ -22,8 +22,10 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest, ApiError } from '@/lib/api';
+import { fetchCached, getCached, invalidateCache } from '@/lib/queryCache';
 import { WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
 import { DeadlineHorizon } from '@/components/campus/DeadlineHorizon';
+import { TerrainTile } from '@/components/campus/TerrainTile';
 import { SubmissionStatusBadge, SubmissionTypeBadge } from '@/components/campus/StatusBadge';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -83,9 +85,16 @@ export function ProfessorCoursePage() {
   const assignmentFilter = searchParams.get('assignmentId') || '';
   const groupFilter = searchParams.get('groupId') || '';
 
-  const [course, setCourse] = React.useState<CourseDetail | null>(null);
-  const [assignments, setAssignments] = React.useState<Assignment[]>([]);
-  const [groups, setGroups] = React.useState<Group[]>([]);
+  const cachedCourse = courseId
+    ? getCached<{ course: CourseDetail; assignments: Assignment[] }>(`/courses/${courseId}`)
+    : null;
+  const cachedGroups = courseId
+    ? getCached<{ groups: Group[] }>(`/courses/${courseId}/groups`)
+    : null;
+
+  const [course, setCourse] = React.useState<CourseDetail | null>(cachedCourse?.course ?? null);
+  const [assignments, setAssignments] = React.useState<Assignment[]>(cachedCourse?.assignments ?? []);
+  const [groups, setGroups] = React.useState<Group[]>(cachedGroups?.groups ?? []);
   const [trackingRows, setTrackingRows] = React.useState<TrackingRow[]>([]);
   const [trackingCounts, setTrackingCounts] = React.useState<CourseBreakdown>({
     total: 0,
@@ -96,7 +105,7 @@ export function ProfessorCoursePage() {
   });
   const [query, setQuery] = React.useState('');
 
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!cachedCourse);
   const [trackingLoading, setTrackingLoading] = React.useState(false);
   const [error, setError] = React.useState('');
 
@@ -117,20 +126,23 @@ export function ProfessorCoursePage() {
   const [deleteCourseOpen, setDeleteCourseOpen] = React.useState(false);
   const [deleting, setDeleting] = React.useState(false);
 
-  const loadCourse = React.useCallback(async () => {
+  const loadCourse = React.useCallback(async (force = false) => {
     if (!courseId) return;
-    setLoading(true);
+    if (!getCached(`/courses/${courseId}`)) setLoading(true);
     setError('');
     try {
       const [cRes, gRes] = await Promise.all([
-        apiRequest<{ course: CourseDetail; assignments: Assignment[] }>(`/courses/${courseId}`),
-        apiRequest<{ groups: Group[] }>(`/courses/${courseId}/groups`),
+        fetchCached<{ course: CourseDetail; assignments: Assignment[] }>(`/courses/${courseId}`, { force }),
+        fetchCached<{ groups: Group[] }>(`/courses/${courseId}/groups`, { force }),
       ]);
       setCourse(cRes.course);
       setAssignments(cRes.assignments);
       setGroups(gRes.groups);
+      if (force) invalidateCache('/courses');
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to load course.');
+      if (!getCached(`/courses/${courseId}`)) {
+        setError(err instanceof ApiError ? err.message : 'Unable to load course.');
+      }
     } finally {
       setLoading(false);
     }
@@ -228,7 +240,8 @@ export function ProfessorCoursePage() {
         toast.success('Assignment published');
       }
       setSheetOpen(false);
-      await loadCourse();
+      invalidateCache('/analytics');
+      await loadCourse(true);
       if (activeTab === 'tracking') await loadTracking();
     } catch (err) {
       setFormError(err instanceof ApiError ? err.message : 'Unable to save assignment.');
@@ -244,7 +257,8 @@ export function ProfessorCoursePage() {
       await apiRequest(`/assignments/${deleteAsgn.id}`, { method: 'DELETE' });
       toast.success('Assignment deleted');
       setDeleteAsgn(null);
-      await loadCourse();
+      invalidateCache('/analytics');
+      await loadCourse(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Delete failed.');
     } finally {
@@ -257,6 +271,8 @@ export function ProfessorCoursePage() {
     setDeleting(true);
     try {
       await apiRequest(`/courses/${courseId}`, { method: 'DELETE' });
+      invalidateCache('/courses');
+      invalidateCache('/analytics');
       toast.success('Course deleted');
       navigate('/professor', { replace: true });
     } catch (err) {
@@ -278,7 +294,8 @@ export function ProfessorCoursePage() {
       toast.success(`Enrolled ${res.student.fullName}`);
       setEnrollInput('');
       setEnrollOpen(false);
-      await loadCourse();
+      invalidateCache('/analytics');
+      await loadCourse(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not enroll student.');
     } finally {
@@ -355,14 +372,27 @@ export function ProfessorCoursePage() {
     { value: 'overdue', label: 'Overdue', count: trackingCounts.overdue },
   ];
 
+  const totalAckPct =
+    trackingCounts.total > 0
+      ? Math.round((trackingCounts.acknowledged / trackingCounts.total) * 100)
+      : course?.progressPct ?? 0;
+
   return (
-    <div className="space-y-6 page-unfold">
-      <header className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-6 sm:px-8">
+    <div className="page-unfold">
+      {course ? (
+        <TerrainTile
+          courseId={course.id}
+          progressPct={totalAckPct}
+          label={course.code}
+          variant="banner"
+        />
+      ) : null}
+      <header className="atlas-grid-paper relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-6 sm:px-9">
         <WorkspaceHeaderContours />
         <div className="relative z-10">
           <Link
             to="/professor"
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             All taught courses
@@ -372,31 +402,37 @@ export function ProfessorCoursePage() {
             <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
                 <div
-                  className="flex flex-wrap items-center gap-2"
+                  className="flex flex-wrap items-center gap-2 font-code text-[12px]"
                   style={{ viewTransitionName: `course-code-${course.id}` } as React.CSSProperties}
                 >
-                  <span className="font-code text-[12.5px] font-semibold tracking-[0.04em] text-[var(--amber-text)]">
-                    {course.code}
-                  </span>
-                  <span className="text-[13px] text-[var(--ink-muted)] tabular-nums">
-                    · {pluralize(course.studentCount, 'student')} · {pluralize(course.groupCount, 'group')}
+                  <span className="font-semibold text-[var(--amber-text)]">{course.code}</span>
+                  <span className="text-[var(--ink-muted)] tabular-nums">
+                    {pluralize(course.studentCount, 'student')} · {pluralize(course.groupCount, 'group')}
                   </span>
                 </div>
                 <h1
-                  className="mt-1 font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] sm:text-[34px]"
+                  className="mt-1.5 font-display text-[clamp(1.9rem,3.6vw,2.75rem)] font-medium leading-[1.08] text-[var(--ink)]"
                   style={{ viewTransitionName: `course-title-${course.id}` } as React.CSSProperties}
                 >
                   {course.title}
                 </h1>
               </div>
 
-              <div className="flex flex-wrap items-center gap-2">
-                <Button variant="secondary" onClick={() => setEnrollOpen(true)} className="min-h-[40px]">
-                  <UserPlus className="h-4 w-4" aria-hidden="true" />
-                  Enroll student
+              <div className="flex w-full items-center gap-2 lg:w-auto">
+                <Button
+                  variant="secondary"
+                  onClick={() => setEnrollOpen(true)}
+                  className="min-h-[40px] flex-1 whitespace-nowrap px-3 text-[13px] lg:flex-none lg:px-4"
+                >
+                  <UserPlus className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  Enroll
                 </Button>
-                <Button variant="primary" onClick={openCreate} className="min-h-[40px]">
-                  <Plus className="h-4 w-4" aria-hidden="true" />
+                <Button
+                  variant="primary"
+                  onClick={openCreate}
+                  className="min-h-[40px] flex-1 whitespace-nowrap px-3 text-[13px] lg:flex-none lg:px-4"
+                >
+                  <Plus className="h-4 w-4 shrink-0" aria-hidden="true" />
                   New assignment
                 </Button>
                 <Button
@@ -404,7 +440,7 @@ export function ProfessorCoursePage() {
                   size="icon"
                   aria-label="Delete course"
                   onClick={() => setDeleteCourseOpen(true)}
-                  className="h-10 w-10"
+                  className="h-10 w-10 shrink-0"
                 >
                   <Trash2 className="h-4 w-4" aria-hidden="true" />
                 </Button>
@@ -412,11 +448,11 @@ export function ProfessorCoursePage() {
             </div>
           ) : null}
 
-          {/* Tab bar */}
+          {/* Tab bar — single row at 360px mobile */}
           <div
             role="tablist"
             aria-label="Course management views"
-            className="mt-6 inline-flex flex-wrap rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-1"
+            className="mt-6 flex w-full rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--surface)] p-1 sm:inline-flex sm:w-auto"
           >
             {(
               [
@@ -433,13 +469,13 @@ export function ProfessorCoursePage() {
                   type="button"
                   aria-selected={active}
                   onClick={() => updateParam('tab', key)}
-                  className={`press-scale inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-[var(--radius-sm)] px-3.5 text-[13.5px] font-medium transition-colors ${
+                  className={`press-scale inline-flex min-h-[38px] flex-1 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-sm)] px-2 text-[12.5px] font-medium transition-colors sm:flex-none sm:px-3.5 sm:text-[13.5px] ${
                     active
                       ? 'bg-[var(--spruce-900)] text-[var(--ink-on-dark)]'
                       : 'text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]'
                   }`}
                 >
-                  <Icon className="h-4 w-4" aria-hidden="true" />
+                  <Icon className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" aria-hidden="true" />
                   {label}
                 </button>
               );
@@ -566,9 +602,13 @@ export function ProfessorCoursePage() {
           )
         ) : activeTab === 'tracking' ? (
           <div className="space-y-4">
-            {/* Status filter chips with live counts */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filter by status">
+            {/* Status filter chips — single horizontally scrollable rail on mobile */}
+            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+              <div
+                className="scroll-subtle -mx-5 flex flex-nowrap gap-1.5 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
+                role="group"
+                aria-label="Filter by status"
+              >
                 {STATUS_CHIPS.map((chip) => {
                   const active = statusFilter === chip.value;
                   return (
@@ -576,7 +616,7 @@ export function ProfessorCoursePage() {
                       key={chip.value}
                       type="button"
                       onClick={() => updateParam('status', chip.value)}
-                      className={`press-scale inline-flex min-h-[38px] cursor-pointer items-center gap-1.5 rounded-full border px-3.5 text-[13px] font-medium transition-colors tabular-nums ${
+                      className={`press-scale inline-flex min-h-[38px] shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-[13px] font-medium transition-colors tabular-nums ${
                         active
                           ? 'border-[var(--spruce-900)] bg-[var(--spruce-900)] text-[var(--ink-on-dark)]'
                           : 'border-[var(--border)] bg-[var(--surface)] text-[var(--ink-muted)] hover:border-[var(--border-strong)] hover:text-[var(--ink)]'
@@ -652,94 +692,164 @@ export function ProfessorCoursePage() {
                 description="Try adjusting the status chip, assignment, group, or search text."
               />
             ) : (
-              <div className="overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)]">
-                <div className="overflow-x-auto scroll-subtle">
-                  <table className="w-full min-w-[860px] border-collapse text-left text-[13.5px]">
-                    <thead>
-                      <tr className="border-b border-[var(--border)] bg-[var(--canvas)] text-[12.5px] font-medium text-[var(--ink-muted)]">
-                        <th className="px-5 py-3">Student</th>
-                        <th className="px-4 py-3">Group</th>
-                        <th className="px-4 py-3">Assignment</th>
-                        <th className="px-4 py-3">Status</th>
-                        <th className="px-4 py-3">Submitted / Acknowledged</th>
-                        <th className="px-5 py-3">Note</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-[var(--border)]">
-                      {filteredRows.map((row) => (
-                        <tr
-                          key={`${row.assignmentId}-${row.studentId}`}
-                          className="align-top hover:bg-[var(--surface-hover)]"
-                        >
-                          <td className="whitespace-nowrap px-5 py-3.5">
-                            <div className="flex items-start gap-2.5">
-                              <Avatar name={row.studentName} color={row.avatarColor} size="sm" />
-                              <div className="min-w-0">
-                                <div className="flex items-center gap-1.5 font-medium text-[var(--ink)]">
-                                  <span>{row.studentName}</span>
-                                  {row.isGroupLeader ? (
-                                    <Crown className="h-3.5 w-3.5 shrink-0 text-[var(--amber-text)]" aria-label="Group leader" />
-                                  ) : null}
-                                </div>
-                                <div className="font-code text-[11.5px] text-[var(--ink-muted)]">
-                                  {row.studentCode}
-                                </div>
-                              </div>
+              <>
+                {/* Mobile responsive card list (zero horizontal overflow) */}
+                <ul className="space-y-3 md:hidden">
+                  {filteredRows.map((row) => (
+                    <li
+                      key={`${row.assignmentId}-${row.studentId}`}
+                      className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-4"
+                    >
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <Avatar name={row.studentName} color={row.avatarColor} size="sm" />
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-1.5 text-[14px] font-medium text-[var(--ink)]">
+                              <span className="truncate">{row.studentName}</span>
+                              {row.isGroupLeader ? (
+                                <Crown className="h-3.5 w-3.5 shrink-0 text-[var(--amber-text)]" aria-label="Group leader" />
+                              ) : null}
                             </div>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3.5">
-                            {row.groupName ? (
-                              <div>
-                                <div className="font-medium text-[var(--ink)]">{row.groupName}</div>
-                                <div className="font-code text-[11.5px] text-[var(--ink-muted)]">
-                                  {row.groupCode}
-                                </div>
-                              </div>
-                            ) : (
-                              <span className="text-[13px] text-[var(--ink-subtle)]">Ungrouped</span>
-                            )}
-                          </td>
-                          <td className="max-w-[210px] px-4 py-3.5">
-                            <div className="text-[var(--ink)]">{row.assignmentTitle}</div>
-                            <div className="mt-1">
-                              <SubmissionTypeBadge type={row.submissionType} />
+                            <div className="font-code text-[11px] text-[var(--ink-muted)]">
+                              {row.studentCode}
+                              {row.groupName ? ` · ${row.groupName}` : ' · Ungrouped'}
                             </div>
-                          </td>
-                          <td className="whitespace-nowrap px-4 py-3.5">
-                            <SubmissionStatusBadge
-                              status={row.status}
-                              isOverdue={row.isOverdue}
-                              isLate={row.isLate}
-                            />
-                            {row.joinedAfterAck ? (
-                              <div className="mt-1 text-[11px] font-medium text-[var(--amber-text)]">
-                                Joined after ack
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="px-4 py-3.5 text-[12px] text-[var(--ink-muted)] tabular-nums">
-                            {row.submittedAt ? (
-                              <div>
-                                Sub: {row.submittedByName} · {formatDateTime(row.submittedAt)}
-                              </div>
-                            ) : (
-                              '—'
-                            )}
-                            {row.acknowledgedAt ? (
-                              <div className="mt-0.5 text-[var(--success)]">
-                                Ack: {row.acknowledgedByName} · {formatDateTime(row.acknowledgedAt)}
-                              </div>
-                            ) : null}
-                          </td>
-                          <td className="max-w-[200px] px-5 py-3.5 text-[12.5px] text-[var(--ink-muted)]">
-                            {row.note || '—'}
-                          </td>
+                          </div>
+                        </div>
+                        <SubmissionStatusBadge
+                          status={row.status}
+                          isOverdue={row.isOverdue}
+                          isLate={row.isLate}
+                        />
+                      </div>
+
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--surface-subtle)] pt-3 text-[12.5px]">
+                        <span className="font-medium text-[var(--ink)]">{row.assignmentTitle}</span>
+                        <SubmissionTypeBadge type={row.submissionType} />
+                      </div>
+
+                      {row.submittedAt || row.acknowledgedAt ? (
+                        <div className="mt-2 space-y-0.5 text-[12px] text-[var(--ink-muted)] tabular-nums">
+                          {row.submittedAt ? (
+                            <div>
+                              Sub: {row.submittedByName} · {formatDateTime(row.submittedAt)}
+                            </div>
+                          ) : null}
+                          {row.acknowledgedAt ? (
+                            <div className="text-[var(--success)]">
+                              Ack: {row.acknowledgedByName} · {formatDateTime(row.acknowledgedAt)}
+                            </div>
+                          ) : null}
+                        </div>
+                      ) : null}
+                      {row.joinedAfterAck ? (
+                        <div className="mt-1.5 text-[11.5px] font-medium text-[var(--amber-text)]">
+                          Joined after acknowledgement
+                        </div>
+                      ) : null}
+                      {row.note ? (
+                        <p className="mt-2 text-[12.5px] text-[var(--ink-muted)]">{row.note}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* Desktop hairline ledger table */}
+                <div className="hidden overflow-hidden rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] md:block">
+                  <div className="overflow-x-auto scroll-subtle">
+                    <table className="w-full min-w-[860px] border-collapse text-left text-[13.5px]">
+                      <thead>
+                        <tr className="border-b border-[var(--border)] bg-[var(--ivory)] font-code text-[11px] font-medium tracking-[0.04em] text-[var(--ink-subtle)]">
+                          <th className="px-5 py-3">STUDENT</th>
+                          <th className="px-4 py-3">GROUP</th>
+                          <th className="px-4 py-3">ASSIGNMENT</th>
+                          <th className="px-4 py-3">STATUS</th>
+                          <th className="px-4 py-3">TIMESTAMPS</th>
+                          <th className="px-5 py-3">NOTE</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border)]">
+                        {filteredRows.map((row) => (
+                          <tr
+                            key={`${row.assignmentId}-${row.studentId}`}
+                            className="align-top hover:bg-[var(--surface-hover)]"
+                          >
+                            <td className="whitespace-nowrap px-5 py-3.5">
+                              <div className="flex items-start gap-2.5">
+                                <Avatar name={row.studentName} color={row.avatarColor} size="sm" />
+                                <div className="min-w-0">
+                                  <div className="flex items-center gap-1.5 font-medium text-[var(--ink)]">
+                                    <span>{row.studentName}</span>
+                                    {row.isGroupLeader ? (
+                                      <Crown className="h-3.5 w-3.5 shrink-0 text-[var(--amber-text)]" aria-label="Group leader" />
+                                    ) : null}
+                                  </div>
+                                  <div className="font-code text-[11.5px] text-[var(--ink-muted)]">
+                                    {row.studentCode}
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3.5">
+                              {row.groupName ? (
+                                <div>
+                                  <div className="font-medium text-[var(--ink)]">{row.groupName}</div>
+                                  <div className="font-code text-[11.5px] text-[var(--ink-muted)]">
+                                    {row.groupCode}
+                                  </div>
+                                </div>
+                              ) : (
+                                <span className="text-[13px] text-[var(--ink-subtle)]">Ungrouped</span>
+                              )}
+                            </td>
+                            <td className="max-w-[210px] px-4 py-3.5">
+                              <div className="text-[var(--ink)]">{row.assignmentTitle}</div>
+                              <div className="mt-1">
+                                <SubmissionTypeBadge type={row.submissionType} />
+                              </div>
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3.5">
+                              <SubmissionStatusBadge
+                                status={row.status}
+                                isOverdue={row.isOverdue}
+                                isLate={row.isLate}
+                              />
+                              {row.joinedAfterAck ? (
+                                <div className="mt-1 text-[11px] font-medium text-[var(--amber-text)]">
+                                  Joined after ack
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="whitespace-nowrap px-4 py-3.5 font-code text-[11.5px] text-[var(--ink-muted)] tabular-nums">
+                              {row.submittedAt ? (
+                                <div>
+                                  <span className="text-[var(--ink)]">{formatDateTime(row.submittedAt)}</span>
+                                  <div className="font-sans text-[11px] text-[var(--ink-subtle)]">
+                                    Sub: {row.submittedByName}
+                                  </div>
+                                </div>
+                              ) : (
+                                '—'
+                              )}
+                              {row.acknowledgedAt ? (
+                                <div className="mt-1.5">
+                                  <span className="text-[var(--success)]">{formatDateTime(row.acknowledgedAt)}</span>
+                                  <div className="font-sans text-[11px] text-[var(--ink-subtle)]">
+                                    Ack: {row.acknowledgedByName}
+                                  </div>
+                                </div>
+                              ) : null}
+                            </td>
+                            <td className="max-w-[200px] px-5 py-3.5 text-[12.5px] text-[var(--ink-muted)]">
+                              {row.note || '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
+              </>
             )}
           </div>
         ) : groups.length === 0 ? (

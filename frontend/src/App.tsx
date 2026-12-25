@@ -1,14 +1,13 @@
 /**
- * Root router, role guards obeying the server's redirectTo, MotionConfig, lazy routes,
- * and single global Sonner Toaster mounted outside modals/layouts.
+ * Root router, role guards obeying server redirectTo, lazy routes, deduplicated invite check,
+ * and single global Sonner Toaster. No eager Motion import so workspace routes skip vendor-motion.
  */
 import * as React from 'react';
 import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { MotionConfig } from 'motion/react';
 import { Toaster } from 'sonner';
 import { AppShell } from '@/components/layout/AppShell';
 import { CardSkeleton } from '@/components/ui/states';
-import { apiRequest } from '@/lib/api';
+import { fetchCached } from '@/lib/queryCache';
 import { useAuthStore } from '@/store/authStore';
 import type { Group, UserRole } from '@/types';
 
@@ -75,15 +74,6 @@ function ProtectedShell({
   const location = useLocation();
   const user = useAuthStore((s) => s.user);
   const redirectTo = useAuthStore((s) => s.redirectTo);
-  const initializing = useAuthStore((s) => s.initializing);
-
-  if (initializing) {
-    return (
-      <div className="flex min-h-[100dvh] items-center justify-center bg-[var(--canvas)] text-[14px] text-[var(--ink-muted)]">
-        Loading workspace…
-      </div>
-    );
-  }
 
   if (!user || !redirectTo) {
     const next = `${location.pathname}${location.search}`;
@@ -92,7 +82,6 @@ function ProtectedShell({
     return <Navigate to={loginUrl} replace />;
   }
 
-  // Visiting a route for the wrong role redirects strictly to server-assigned redirectTo.
   if (user.role !== allowedRole) {
     return <Navigate to={redirectTo} replace />;
   }
@@ -103,8 +92,6 @@ function ProtectedShell({
 function PublicOnly({ children }: { children: React.ReactNode }) {
   const user = useAuthStore((s) => s.user);
   const redirectTo = useAuthStore((s) => s.redirectTo);
-  const initializing = useAuthStore((s) => s.initializing);
-  if (initializing) return null;
   if (user && redirectTo) {
     return <Navigate to={redirectTo} replace />;
   }
@@ -113,27 +100,27 @@ function PublicOnly({ children }: { children: React.ReactNode }) {
 
 function RootRedirect() {
   const redirectTo = useAuthStore((s) => s.redirectTo);
-  const initializing = useAuthStore((s) => s.initializing);
-  if (initializing) return null;
   return <Navigate to={redirectTo ?? '/login'} replace />;
 }
 
 export function App() {
   const hydrate = useAuthStore((s) => s.hydrate);
-  const user = useAuthStore((s) => s.user);
+  const userId = useAuthStore((s) => s.user?.id ?? null);
+  const userRole = useAuthStore((s) => s.user?.role ?? null);
   const [pendingInvites, setPendingInvites] = React.useState(0);
 
   React.useEffect(() => {
     hydrate();
   }, [hydrate]);
 
+  // Keyed on primitive userId/userRole so background /auth/me never triggers duplicate /groups fetches.
   React.useEffect(() => {
-    if (!user || user.role !== 'student') {
+    if (!userId || userRole !== 'student') {
       setPendingInvites(0);
       return;
     }
     let active = true;
-    apiRequest<{ groups: Group[] }>('/groups')
+    fetchCached<{ groups: Group[] }>('/groups')
       .then((res) => {
         if (active) setPendingInvites(res.groups.filter((g) => g.myStatus === 'invited').length);
       })
@@ -143,10 +130,10 @@ export function App() {
     return () => {
       active = false;
     };
-  }, [user]);
+  }, [userId, userRole]);
 
   return (
-    <MotionConfig reducedMotion="user">
+    <>
       <BrowserRouter>
         <React.Suspense fallback={<RouteFallback />}>
           <Routes>
@@ -169,7 +156,7 @@ export function App() {
 
             {/* Student workspace */}
             <Route element={<ProtectedShell allowedRole="student" pendingInviteCount={pendingInvites} />}>
-              <Route path="/student" element={<StudentDashboardPage />} />
+              <Route path="/student" element={<StudentDashboardPage onInvitesChanged={setPendingInvites} />} />
               <Route path="/student/courses/:id" element={<StudentCoursePage onInvitesChanged={setPendingInvites} />} />
               <Route path="/student/assignments/:id" element={<StudentAssignmentPage />} />
               <Route path="/student/groups" element={<GroupsPage onInvitesChanged={setPendingInvites} />} />
@@ -209,7 +196,7 @@ export function App() {
           },
         }}
       />
-    </MotionConfig>
+    </>
   );
 }
 

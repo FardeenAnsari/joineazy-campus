@@ -8,6 +8,7 @@ import { Link } from 'react-router-dom';
 import { Check, Copy, Crown, LogOut, Mail, Plus, Trash2, UserPlus, Users } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest, ApiError } from '@/lib/api';
+import { fetchCached, getCached, invalidateCache } from '@/lib/queryCache';
 import { DarkPanelContours, WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -27,10 +28,12 @@ import type { Group, StudentCourseCard, StudentSearchResult } from '@/types';
 
 export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: number) => void }) {
   const user = useAuthStore((s) => s.user);
-  const [groups, setGroups] = React.useState<Group[]>([]);
-  const [courses, setCourses] = React.useState<StudentCourseCard[]>([]);
+  const cachedGroups = getCached<{ groups: Group[] }>('/groups');
+  const cachedCourses = getCached<{ courses: StudentCourseCard[] }>('/courses');
+  const [groups, setGroups] = React.useState<Group[]>(cachedGroups?.groups ?? []);
+  const [courses, setCourses] = React.useState<StudentCourseCard[]>(cachedCourses?.courses ?? []);
   const [dirByCourse, setDirByCourse] = React.useState<Record<string, StudentSearchResult[]>>({});
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!(cachedGroups && cachedCourses));
   const [error, setError] = React.useState('');
 
   const [createOpen, setCreateOpen] = React.useState(false);
@@ -51,13 +54,13 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
   } | null>(null);
   const [removing, setRemoving] = React.useState(false);
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
+  const load = React.useCallback(async (force = false) => {
+    if (!(getCached('/groups') && getCached('/courses'))) setLoading(true);
     setError('');
     try {
       const [gRes, cRes] = await Promise.all([
-        apiRequest<{ groups: Group[] }>('/groups'),
-        apiRequest<{ courses: StudentCourseCard[] }>('/courses'),
+        fetchCached<{ groups: Group[] }>('/groups', { force }),
+        fetchCached<{ courses: StudentCourseCard[] }>('/courses', { force }),
       ]);
       setGroups(gRes.groups);
       setCourses(cRes.courses);
@@ -65,27 +68,33 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
 
       const available = cRes.courses.filter((c) => !c.myGroup);
       setSelectedCourseId((prev) => prev || available[0]?.id || cRes.courses[0]?.id || '');
-
-      const courseIds = Array.from(new Set(gRes.groups.map((g) => g.courseId)));
-      const dirs = await Promise.all(
-        courseIds.map(async (cid) => {
-          try {
-            const res = await apiRequest<{ students: StudentSearchResult[] }>(
-              `/courses/${cid}/students?q=`
-            );
-            return [cid, res.students] as const;
-          } catch {
-            return [cid, []] as const;
-          }
-        })
-      );
-      setDirByCourse(Object.fromEntries(dirs));
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to load groups.');
+      if (!getCached('/groups')) {
+        setError(err instanceof ApiError ? err.message : 'Unable to load groups.');
+      }
     } finally {
       setLoading(false);
     }
   }, [onInvitesChanged]);
+
+  // Lazily fetch classmate directory only when the student types inside a group's invite field.
+  const ensureDirectory = React.useCallback(
+    (courseId: string) => {
+      if (dirByCourse[courseId]) return;
+      fetchCached<{ students: StudentSearchResult[] }>(`/courses/${courseId}/students?q=`)
+        .then((res) => setDirByCourse((prev) => ({ ...prev, [courseId]: res.students })))
+        .catch(() => {});
+    },
+    [dirByCourse]
+  );
+
+  React.useEffect(() => {
+    for (const [groupId, value] of Object.entries(inviteInputs)) {
+      if (!value.trim()) continue;
+      const group = groups.find((g) => g.id === groupId);
+      if (group) ensureDirectory(group.courseId);
+    }
+  }, [inviteInputs, groups, ensureDirectory]);
 
   React.useEffect(() => {
     load();
@@ -106,7 +115,9 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
       setNewName('');
       setNewDesc('');
       setCreateOpen(false);
-      await load();
+      invalidateCache('/courses');
+      invalidateCache('/groups');
+      await load(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not create group.');
     } finally {
@@ -121,7 +132,9 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
         bodyJson: { decision },
       });
       toast.success(decision === 'accept' ? 'Joined group' : 'Invitation declined');
-      await load();
+      invalidateCache('/courses');
+      invalidateCache('/groups');
+      await load(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not update invitation.');
     }
@@ -146,7 +159,8 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
           : `${res.member.fullName} added to the group`
       );
       setInviteInputs((prev) => ({ ...prev, [groupId]: '' }));
-      await load();
+      invalidateCache('/groups');
+      await load(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not add classmate.');
     } finally {
@@ -166,7 +180,9 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
       else if (res.newLeaderName) toast.success(`Left group · ${res.newLeaderName} is now leader`);
       else toast.success(removeTarget.isSelf ? 'Left group' : 'Member removed');
       setRemoveTarget(null);
-      await load();
+      invalidateCache('/courses');
+      invalidateCache('/groups');
+      await load(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not remove member.');
     } finally {
@@ -189,16 +205,19 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
   const activeGroups = groups.filter((g) => g.myStatus === 'active');
 
   return (
-    <div className="space-y-6 page-unfold">
-      <header className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-7 sm:px-8">
+    <div className="page-unfold">
+      <header className="atlas-grid-paper relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-7 pt-8 sm:px-9 sm:pt-10">
         <WorkspaceHeaderContours />
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] sm:text-[34px]">
-              Course groups
+            <div className="font-code text-[11.5px] tracking-[0.06em] text-[var(--ink-subtle)]">
+              CONNECTED NETWORKS
+            </div>
+            <h1 className="mt-2 font-display text-[clamp(2rem,3.6vw,2.75rem)] font-medium leading-[1.08] text-[var(--ink)]">
+              Course groups.
             </h1>
-            <p className="mt-1.5 max-w-xl text-[14.5px] text-[var(--ink-muted)]">
-              Groups are scoped to one course. You may join one active group per course.
+            <p className="mt-2 max-w-xl text-[15px] text-[var(--ink-muted)]">
+              Groups stay scoped to one course. You may join one active group per course.
             </p>
           </div>
           {ungroupedCourses.length > 0 ? (
@@ -210,7 +229,7 @@ export function GroupsPage({ onInvitesChanged }: { onInvitesChanged?: (count: nu
         </div>
       </header>
 
-      <div className="space-y-6 px-5 sm:px-8">
+      <div className="space-y-6 px-5 pt-7 sm:px-9">
         {loading ? (
           <CardSkeleton rows={2} />
         ) : error ? (

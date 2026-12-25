@@ -21,8 +21,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiRequest, ApiError } from '@/lib/api';
+import { fetchCached, getCached, invalidateCache } from '@/lib/queryCache';
 import { DarkPanelContours, WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
 import { DeadlineHorizon } from '@/components/campus/DeadlineHorizon';
+import { GroupConstellation } from '@/components/campus/GroupConstellation';
+import { TerrainTile } from '@/components/campus/TerrainTile';
 import { SubmissionStatusBadge, SubmissionTypeBadge } from '@/components/campus/StatusBadge';
 import { Avatar } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
@@ -51,11 +54,18 @@ export function StudentCoursePage({
   const navigate = useNavigate();
   const user = useAuthStore((s) => s.user);
 
-  const [course, setCourse] = React.useState<CourseDetail | null>(null);
-  const [assignments, setAssignments] = React.useState<Assignment[]>([]);
-  const [groups, setGroups] = React.useState<Group[]>([]);
+  const cachedDetail = courseId
+    ? getCached<{ course: CourseDetail; assignments: Assignment[] }>(`/courses/${courseId}`)
+    : null;
+  const cachedGroups = courseId
+    ? getCached<{ groups: Group[] }>(`/courses/${courseId}/groups`)
+    : null;
+
+  const [course, setCourse] = React.useState<CourseDetail | null>(cachedDetail?.course ?? null);
+  const [assignments, setAssignments] = React.useState<Assignment[]>(cachedDetail?.assignments ?? []);
+  const [groups, setGroups] = React.useState<Group[]>(cachedGroups?.groups ?? []);
   const [directory, setDirectory] = React.useState<StudentSearchResult[]>([]);
-  const [loading, setLoading] = React.useState(true);
+  const [loading, setLoading] = React.useState(!cachedDetail);
   const [error, setError] = React.useState('');
 
   // Create group dialog
@@ -79,35 +89,42 @@ export function StudentCoursePage({
   } | null>(null);
   const [removing, setRemoving] = React.useState(false);
 
-  const load = React.useCallback(async () => {
+  const load = React.useCallback(async (force = false) => {
     if (!courseId) return;
-    setLoading(true);
+    if (!getCached(`/courses/${courseId}`)) setLoading(true);
     setError('');
     try {
-      const [detailRes, groupRes, studentRes] = await Promise.all([
-        apiRequest<{ course: CourseDetail; assignments: Assignment[] }>(`/courses/${courseId}`),
-        apiRequest<{ groups: Group[] }>(`/courses/${courseId}/groups`),
-        apiRequest<{ students: StudentSearchResult[] }>(`/courses/${courseId}/students?q=`),
+      const [detailRes, groupRes] = await Promise.all([
+        fetchCached<{ course: CourseDetail; assignments: Assignment[] }>(`/courses/${courseId}`, { force }),
+        fetchCached<{ groups: Group[] }>(`/courses/${courseId}/groups`, { force }),
       ]);
       setCourse(detailRes.course);
       setAssignments(detailRes.assignments);
       setGroups(groupRes.groups);
-      setDirectory(studentRes.students);
-
-      // Keep sidebar invite count in sync cleanly.
-      apiRequest<{ groups: Group[] }>('/groups')
-        .then((all) => onInvitesChanged?.(all.groups.filter((g) => g.myStatus === 'invited').length))
-        .catch(() => {});
+      if (force) {
+        invalidateCache('/courses');
+        invalidateCache('/groups');
+      }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to load course.');
+      if (!getCached(`/courses/${courseId}`)) {
+        setError(err instanceof ApiError ? err.message : 'Unable to load course.');
+      }
     } finally {
       setLoading(false);
     }
-  }, [courseId, onInvitesChanged]);
+  }, [courseId]);
 
   React.useEffect(() => {
     load();
   }, [load]);
+
+  // Fetch classmate invite directory lazily only when user actually types a search query.
+  React.useEffect(() => {
+    if (!courseId || !inviteInput.trim() || directory.length > 0) return;
+    fetchCached<{ students: StudentSearchResult[] }>(`/courses/${courseId}/students?q=`)
+      .then((res) => setDirectory(res.students))
+      .catch(() => {});
+  }, [courseId, inviteInput, directory.length]);
 
   const myActiveGroup = groups.find((g) => g.myStatus === 'active') ?? null;
   const pendingInvites = groups.filter((g) => g.myStatus === 'invited');
@@ -125,7 +142,7 @@ export function StudentCoursePage({
       setGroupName('');
       setGroupDesc('');
       setCreateOpen(false);
-      await load();
+      await load(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not create group.');
     } finally {
@@ -140,7 +157,8 @@ export function StudentCoursePage({
         bodyJson: { decision },
       });
       toast.success(decision === 'accept' ? 'Joined group' : 'Invitation declined');
-      await load();
+      await load(true);
+      onInvitesChanged?.(Math.max(0, pendingInvites.length - 1));
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not respond to invite.');
     }
@@ -164,7 +182,7 @@ export function StudentCoursePage({
           : `${res.member.fullName} added to the group`
       );
       setInviteInput('');
-      await load();
+      await load(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not add classmate.');
     } finally {
@@ -184,7 +202,7 @@ export function StudentCoursePage({
       else if (res.newLeaderName) toast.success(`Left group · ${res.newLeaderName} is now leader`);
       else toast.success(removeTarget.isSelf ? 'Left group' : 'Member removed');
       setRemoveTarget(null);
-      await load();
+      await load(true);
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Action failed.');
     } finally {
@@ -219,47 +237,53 @@ export function StudentCoursePage({
       : [];
 
   return (
-    <div className="space-y-6 page-unfold">
-      <header className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-6 sm:px-8">
+    <div className="page-unfold">
+      {course ? (
+        <TerrainTile
+          courseId={course.id}
+          progressPct={course.progressPct}
+          label={course.code}
+          variant="banner"
+        />
+      ) : null}
+      <header className="atlas-grid-paper relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-6 sm:px-9">
         <WorkspaceHeaderContours />
         <div className="relative z-10">
           <Link
             to="/student"
-            className="inline-flex min-h-[36px] items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
+            className="inline-flex min-h-[38px] items-center gap-1.5 text-[13px] font-medium text-[var(--ink-muted)] hover:text-[var(--ink)]"
           >
             <ArrowLeft className="h-4 w-4" aria-hidden="true" />
             All courses
           </Link>
 
           {course ? (
-            <div className="mt-3 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+            <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
               <div className="min-w-0">
                 <div
-                  className="flex flex-wrap items-center gap-2"
+                  className="flex flex-wrap items-center gap-2 font-code text-[12px]"
                   style={{ viewTransitionName: `course-code-${course.id}` } as React.CSSProperties}
                 >
-                  <span className="font-code text-[12.5px] font-semibold tracking-[0.04em] text-[var(--amber-text)]">
-                    {course.code}
-                  </span>
-                  <span className="text-[13px] text-[var(--ink-muted)]">· {course.professorName}</span>
+                  <span className="font-semibold text-[var(--amber-text)]">{course.code}</span>
+                  <span className="text-[var(--ink-muted)]">{course.professorName}</span>
                 </div>
                 <h1
-                  className="mt-1 font-display text-[28px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] sm:text-[34px]"
+                  className="mt-1.5 font-display text-[clamp(1.9rem,3.6vw,2.75rem)] font-medium leading-[1.08] text-[var(--ink)]"
                   style={{ viewTransitionName: `course-title-${course.id}` } as React.CSSProperties}
                 >
                   {course.title}
                 </h1>
                 {course.description ? (
-                  <p className="mt-1.5 max-w-2xl text-[14.5px] text-[var(--ink-muted)]">
+                  <p className="mt-2 max-w-2xl text-[14.5px] leading-relaxed text-[var(--ink-muted)]">
                     {course.description}
                   </p>
                 ) : null}
               </div>
 
-              <div className="w-full max-w-[260px] shrink-0 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--surface)] p-3.5">
-                <div className="flex items-center justify-between text-[12.5px] tabular-nums">
-                  <span className="text-[var(--ink-muted)]">Course progress</span>
-                  <span className="font-semibold text-[var(--ink)]">{course.progressPct}%</span>
+              <div className="w-full max-w-[260px] shrink-0 rounded-[var(--radius-lg)] border border-[var(--border)] bg-[var(--ivory)] p-4">
+                <div className="flex items-center justify-between text-[12px] tabular-nums">
+                  <span className="font-code text-[var(--ink-subtle)]">ELEVATION</span>
+                  <span className="font-code font-medium text-[var(--ink)]">{course.progressPct}%</span>
                 </div>
                 <ProgressBar
                   value={course.progressPct}
@@ -273,11 +297,11 @@ export function StudentCoursePage({
         </div>
       </header>
 
-      <div className="space-y-8 px-5 sm:px-8">
+      <div className="space-y-8 px-5 pt-7 sm:px-9">
         {loading ? (
           <CardSkeleton rows={3} />
         ) : error || !course ? (
-          <ErrorState message={error || 'Course unavailable.'} onRetry={load} />
+          <ErrorState message={error || 'Course unavailable.'} onRetry={() => load(true)} />
         ) : (
           <>
             {/* Assignments section */}
@@ -441,6 +465,9 @@ export function StudentCoursePage({
                         ) : null}
                       </div>
                       <Badge tone="confirmedDark">{myActiveGroup.activeMemberCount} active</Badge>
+                    </div>
+                    <div className="relative z-10 mt-3 flex justify-end">
+                      <GroupConstellation memberCount={myActiveGroup.activeMemberCount} />
                     </div>
                   </div>
 

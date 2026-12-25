@@ -1,90 +1,119 @@
-/* Hallmark · shape: app screen · genre: modern-minimal · theme: spruce-obsidian-amber (custom by request) · states: 4 · contrast: pass · v2.0.0 */
-/* Critique: Hybrid dark spruce obsidian sidebar (#0C1110) and selective analytics panels (#12201B) paired with warm off-white workspace (#F3F5F2), white cards, Signal Amber accent (#E58A3C), and restrained topographic cartography SVG layers. */
-/* waive 7b: clean #FFFFFF cards on #F3F5F2 warm off-white workspace explicitly requested by user */
+/* Hallmark · shape: app screen · genre: editorial-atlas · theme: terrain-atlas (spruce-paper-amber) · v3.0.0 */
+/* Terrain Atlas palette & definitive Fraunces + Instrument Sans + Geist Mono typography tokens. */
+
+@font-face {
+  font-family: 'Fraunces';
+  src: url('/fonts/fraunces-latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin.woff2') format('woff2');
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Geist Mono';
+  src: url('/fonts/geist-mono-latin.woff2') format('woff2');
+  font-weight: 400 500;
+  font-style: normal;
+  font-display: swap;
+}
 
 :root {
-  /* Brand & Structural Surfaces */
+  /* Dark Architectural Surfaces */
   --spruce-950: #0C1110;
   --spruce-900: #12201B;
   --spruce-850: #182923;
   --spruce-800: #21362E;
-  --spruce-hover-soft: rgba(24, 41, 35, 0.65);
+  --spruce-hover-soft: rgba(24, 41, 35, 0.68);
   --spruce-card-dim: rgba(12, 17, 16, 0.45);
-  --spruce-auth-card: rgba(18, 32, 27, 0.82);
-  --spruce-scrim: rgba(12, 17, 16, 0.58);
-  --spruce-track: rgba(138, 155, 145, 0.2);
+  --spruce-auth-card: rgba(18, 32, 27, 0.86);
+  --spruce-scrim: rgba(12, 17, 16, 0.56);
+  --spruce-track: rgba(138, 155, 145, 0.22);
   --spruce-border: rgba(138, 155, 145, 0.18);
-  --spruce-border-strong: rgba(138, 155, 145, 0.32);
+  --spruce-border-strong: rgba(138, 155, 145, 0.34);
 
-  /* Light Workspace Surfaces */
+  /* Light Editorial Paper Surfaces */
   --canvas: #F3F5F2;
+  --ivory: #FBFCF8;
   --surface: #FFFFFF;
-  --surface-tint: #FCFDFC;
+  --surface-tint: #FAFCF9;
   --surface-subtle: #EAEFEA;
-  --surface-subtle-hover: #DFE6DF;
-  --surface-hover: #F0F3F0;
-  --border: #DCE2DC;
-  --border-card-light: rgba(220, 226, 220, 0.9);
-  --border-strong: #BFC9C1;
-  --chart-pending: #D5DDD6;
+  --surface-subtle-hover: #DDE5DD;
+  --surface-hover: #EFF3EE;
+  --border: #D9E0D9;
+  --border-card-light: rgba(217, 224, 217, 0.92);
+  --border-strong: #B9C4BA;
+  --chart-pending: #D3DBD4;
 
   /* Ink Hierarchy (WCAG AA >= 4.5:1 verified) */
   --ink: #131B18;
-  --ink-muted: #4A5A52;
-  --ink-subtle: #57685F;
+  --ink-muted: #46574F;
+  --ink-subtle: #55665D;
 
   --ink-on-dark: #EEF2EE;
-  --ink-on-dark-muted: #A9B7AF;
-  --ink-on-dark-subtle: #8A9B91;
+  --ink-on-dark-muted: #AFC0B6;
+  --ink-on-dark-subtle: #8FA197;
 
-  /* Signal Amber Brand Accent */
+  /* Terrain Atlas Accents */
   --amber: #E58A3C;
-  --amber-hover: #D47829;
+  --amber-hover: #D27628;
   --amber-text: #9C4D0C;
   --amber-soft: rgba(229, 138, 60, 0.14);
   --amber-soft-dark: rgba(229, 138, 60, 0.18);
-  --amber-border: rgba(229, 138, 60, 0.42);
+  --amber-border: rgba(229, 138, 60, 0.44);
 
-  /* Sage, Emerald & Teal Accents */
   --sage: #8A9B91;
   --sage-soft: rgba(138, 155, 145, 0.16);
+  --mineral-teal: #4E8B7B;
+  --moss: #A7B49A;
+  --copper: #AD7654;
+
+  /* Semantic States (always paired with icon + text) */
   --success: #1F7458;
   --success-dark: #4EC99B;
   --success-dark-soft: rgba(78, 201, 155, 0.14);
-  --success-dark-border: rgba(78, 201, 155, 0.3);
+  --success-dark-border: rgba(78, 201, 155, 0.32);
   --success-soft: rgba(31, 116, 88, 0.11);
   --success-border: rgba(31, 116, 88, 0.28);
+
   --teal: #256F6F;
   --teal-soft: rgba(37, 111, 111, 0.11);
   --teal-border: rgba(37, 111, 111, 0.28);
 
-  /* Warning & Danger */
   --warning: #9C4D0C;
   --warning-soft: rgba(229, 138, 60, 0.15);
-  --warning-border: rgba(229, 138, 60, 0.36);
+  --warning-border: rgba(229, 138, 60, 0.38);
+
   --danger: #B33A3A;
-  --danger-dark: #E67575;
+  --danger-dark: #EC7D7D;
   --danger-soft: rgba(179, 58, 58, 0.1);
   --danger-border: rgba(179, 58, 58, 0.28);
 
-  /* Typography */
-  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, Monaco, Consolas, monospace;
+  /* Definitive 3-Font Pairing */
+  --font-display: 'Fraunces', 'Iowan Old Style', Georgia, serif;
+  --font-sans: 'Instrument Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'Geist Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
-  /* Radii (architectural, refined — no oversized pills on cards) */
+  /* Architectural Radius Scale */
   --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 10px;
-  --radius-xl: 12px;
+  --radius-lg: 11px;
+  --radius-xl: 14px;
 
-  /* Subtle Architectural Elevation */
-  --shadow-card: 0 1px 2px rgba(12, 17, 16, 0.04), 0 0 0 1px var(--border);
-  --shadow-raised: 0 8px 24px -8px rgba(12, 17, 16, 0.12), 0 2px 6px rgba(12, 17, 16, 0.04);
-  --shadow-dark-panel: 0 12px 32px -12px rgba(12, 17, 16, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --shadow-auth-card: 0 24px 64px -24px rgba(0, 0, 0, 0.65);
+  /* Spruce-tinted Elevation */
+  --shadow-card: 0 1px 2px rgba(18, 32, 27, 0.045), 0 0 0 1px var(--border);
+  --shadow-raised: 0 10px 28px -10px rgba(18, 32, 27, 0.14), 0 2px 6px rgba(18, 32, 27, 0.05);
+  --shadow-dark-panel: 0 16px 38px -16px rgba(12, 17, 16, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  --shadow-auth-card: 0 28px 68px -28px rgba(4, 9, 8, 0.72);
 
-  /* Motion (Emil Kowalski / Apple Design curves) */
+  /* Motion Curves & Durations */
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --dur-press: 110ms;

@@ -22,22 +22,7 @@ npm-debug.log*
 .DS_Store
 Thumbs.db
 
-# LaTeX build artifacts (keep final PDF & .tex)
-docs/submission/*.aux
-docs/submission/*.out
-docs/submission/*.fls
-docs/submission/*.fdb_latexmk
-docs/submission/*.synctex.gz
-docs/submission/*.png
-
-# Verification screenshots & local-only media drafts
+# Never track local docs, verification screenshots, or media drafts
 .verify/
 .hallmark/
-docs/architecture.candidate.json
-docs/architecture.html
-docs/submission/
-docs/media/*
-!docs/media/*.png
-!docs/media/round2-demo.gif
-docs/media/raw/
-docs/media/raw-full/
+docs/

@@ -11,6 +11,12 @@ export default defineConfig({
     },
   },
   build: {
+    // Do not eagerly modulepreload lazy-only chart bundles on /login or student routes.
+    modulePreload: {
+      resolveDependencies(_filename, deps) {
+        return deps.filter((dep) => !dep.includes('vendor-charts'));
+      },
+    },
     // Isolate heavy vendors so the entry chunk stays lightweight for first paint.
     rollupOptions: {
       output: {

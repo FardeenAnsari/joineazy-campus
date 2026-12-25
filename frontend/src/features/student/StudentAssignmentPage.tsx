@@ -19,9 +19,11 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { apiPollWithEtag, apiRequest, ApiError } from '@/lib/api';
+import { getCached, invalidateCache, setCached } from '@/lib/queryCache';
 import { WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
 import { DeadlineHorizon } from '@/components/campus/DeadlineHorizon';
 import { GroupAckRelay } from '@/components/campus/GroupAckRelay';
+import { GroupConstellation } from '@/components/campus/GroupConstellation';
 import { InkStamp } from '@/components/campus/InkStamp';
 import { SubmissionStatusBadge, SubmissionTypeBadge } from '@/components/campus/StatusBadge';
 import { Button } from '@/components/ui/button';
@@ -35,11 +37,13 @@ const POLL_INTERVAL_MS = 10_000;
 
 export function StudentAssignmentPage() {
   const { id: assignmentId } = useParams<{ id: string }>();
-  const [detail, setDetail] = React.useState<AssignmentDetail | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const cacheKey = assignmentId ? `/assignments/${assignmentId}` : '';
+  const initialDetail = cacheKey ? getCached<AssignmentDetail>(cacheKey) : null;
+  const [detail, setDetail] = React.useState<AssignmentDetail | null>(initialDetail);
+  const [loading, setLoading] = React.useState(!initialDetail);
   const [error, setError] = React.useState('');
 
-  const [note, setNote] = React.useState('');
+  const [note, setNote] = React.useState(initialDetail?.submission?.note ?? '');
   const [ackChecked, setAckChecked] = React.useState(false);
   const [submitting, setSubmitting] = React.useState(false);
   const [acknowledging, setAcknowledging] = React.useState(false);
@@ -48,22 +52,25 @@ export function StudentAssignmentPage() {
   const [relayTrigger, setRelayTrigger] = React.useState(0);
   const pendingToastRef = React.useRef<string | null>(null);
   const etagRef = React.useRef<string | null>(null);
-  const prevStatusRef = React.useRef<string | null>(null);
+  const prevStatusRef = React.useRef<string | null>(initialDetail?.myStatus ?? null);
 
   const loadDetail = React.useCallback(async () => {
     if (!assignmentId) return;
-    setLoading(true);
+    if (!getCached(`/assignments/${assignmentId}`)) setLoading(true);
     setError('');
     try {
       const res = await apiPollWithEtag<AssignmentDetail>(`/assignments/${assignmentId}`, null);
       if (res.data) {
         etagRef.current = res.etag;
         prevStatusRef.current = res.data.myStatus;
+        setCached(`/assignments/${assignmentId}`, res.data);
         setDetail(res.data);
         setNote(res.data.submission?.note ?? '');
       }
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to load assignment.');
+      if (!getCached(`/assignments/${assignmentId}`)) {
+        setError(err instanceof ApiError ? err.message : 'Unable to load assignment.');
+      }
     } finally {
       setLoading(false);
     }
@@ -180,6 +187,8 @@ export function StudentAssignmentPage() {
       );
       prevStatusRef.current = res.submission.status;
       etagRef.current = null;
+      invalidateCache('/courses');
+      invalidateCache('/submissions');
       await loadDetail();
     } catch (err) {
       toast.error(err instanceof ApiError ? err.message : 'Could not record submission.');
@@ -198,6 +207,8 @@ export function StudentAssignmentPage() {
       );
       prevStatusRef.current = res.submission.status;
       etagRef.current = null;
+      invalidateCache('/courses');
+      invalidateCache('/submissions');
       pendingToastRef.current =
         detail?.submissionType === 'group'
           ? 'Acknowledged for the entire group'
@@ -256,7 +267,7 @@ export function StudentAssignmentPage() {
                   ) : null}
                 </div>
                 <h1
-                  className="mt-2.5 font-display text-[26px] font-semibold leading-[1.16] tracking-[-0.025em] text-[var(--ink)] sm:text-[32px]"
+                  className="mt-3 font-display text-[clamp(1.75rem,3.4vw,2.5rem)] font-medium leading-[1.1] text-[var(--ink)]"
                   style={{ viewTransitionName: `asgn-title-${detail.id}` } as React.CSSProperties}
                 >
                   {detail.title}
@@ -300,15 +311,56 @@ export function StudentAssignmentPage() {
                   label="Assignment workflow progress"
                   className="mt-2"
                 />
-                <div className="mt-2.5 grid grid-cols-3 gap-2 text-[12px] text-[var(--ink-muted)]">
-                  <span>1. Upload to OneDrive</span>
-                  <span className={detail.myStatus !== 'pending' ? 'font-medium text-[var(--ink)]' : ''}>
-                    2. Submitted
-                  </span>
-                  <span className={detail.myStatus === 'acknowledged' ? 'font-medium text-[var(--success)]' : ''}>
-                    3. Acknowledged
-                  </span>
-                </div>
+                {/* 3-stage Journey elevation stepper (distinguishes OneDrive link from recorded submission) */}
+                <ol className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {[
+                    {
+                      step: '01',
+                      label: 'Upload to OneDrive',
+                      hint: 'External folder link',
+                      done: detail.myStatus !== 'pending',
+                      active: detail.myStatus === 'pending',
+                    },
+                    {
+                      step: '02',
+                      label: 'Submitted',
+                      hint: detail.submissionType === 'group' ? 'Any active member' : 'Self-reported',
+                      done: detail.myStatus === 'submitted' || detail.myStatus === 'acknowledged',
+                      active: detail.myStatus === 'submitted',
+                    },
+                    {
+                      step: '03',
+                      label: 'Acknowledged',
+                      hint: detail.submissionType === 'group' ? 'Leader verifies once' : 'Final confirmation',
+                      done: detail.myStatus === 'acknowledged',
+                      active: detail.myStatus === 'acknowledged',
+                    },
+                  ].map((stage) => (
+                    <li
+                      key={stage.step}
+                      className={
+                        stage.done
+                          ? 'rounded-[var(--radius-md)] border border-[var(--success-border)] bg-[var(--success-soft)] px-3 py-2.5'
+                          : stage.active
+                            ? 'rounded-[var(--radius-md)] border border-[var(--amber-border)] bg-[var(--amber-soft)] px-3 py-2.5'
+                            : 'rounded-[var(--radius-md)] border border-[var(--border)] bg-[var(--ivory)] px-3 py-2.5'
+                      }
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-code text-[10.5px] font-medium text-[var(--ink-subtle)]">
+                          STAGE {stage.step}
+                        </span>
+                        {stage.done ? (
+                          <CheckCircle2 className="h-3.5 w-3.5 text-[var(--success)]" aria-hidden="true" />
+                        ) : null}
+                      </div>
+                      <div className="mt-1 text-[13px] font-semibold text-[var(--ink)]">
+                        {stage.label}
+                      </div>
+                      <div className="text-[11.5px] text-[var(--ink-muted)]">{stage.hint}</div>
+                    </li>
+                  ))}
+                </ol>
               </div>
 
               <DeadlineHorizon
@@ -503,17 +555,23 @@ export function StudentAssignmentPage() {
             <aside className="space-y-4">
               {detail.submissionType === 'group' && detail.myGroup ? (
                 <section className="rounded-[var(--radius-xl)] border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h2 className="font-display text-[18px] font-semibold text-[var(--ink)]">
+                  <div className="flex items-start justify-between gap-3 rounded-[var(--radius-lg)] bg-[var(--spruce-900)] p-4 text-[var(--ink-on-dark)]">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-1.5 font-code text-[10.5px] tracking-[0.06em] text-[var(--amber)]">
+                        <Crown className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        {detail.myGroup.code}
+                      </div>
+                      <h2 className="mt-1 truncate font-display-sm text-[19px] font-medium text-[var(--ink-on-dark)]">
                         {detail.myGroup.name}
                       </h2>
-                      <p className="mt-0.5 text-[12.5px] text-[var(--ink-muted)]">
-                        <span className="font-code">{detail.myGroup.code}</span> · Leader:{' '}
-                        <span className="font-medium text-[var(--ink)]">{detail.myGroup.leaderName}</span>
+                      <p className="mt-0.5 text-[12.5px] text-[var(--ink-on-dark-muted)]">
+                        Leader: <span className="font-medium text-[var(--ink-on-dark)]">{detail.myGroup.leaderName}</span>
                       </p>
                     </div>
-                    <Crown className="h-4 w-4 shrink-0 text-[var(--amber-text)]" aria-hidden="true" />
+                    <GroupConstellation
+                      memberCount={detail.myGroup.members.filter((m) => m.status === 'active').length}
+                      acknowledged={detail.myStatus === 'acknowledged'}
+                    />
                   </div>
 
                   <GroupAckRelay

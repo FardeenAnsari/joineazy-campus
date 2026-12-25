@@ -1,6 +1,6 @@
 /**
- * Base reset, typography rules, mobile-native protections, View Transitions,
- * and Round 2 contour/relay/stamp/horizon keyframes.
+ * Base reset, Terrain Atlas Fraunces/Instrument Sans/Geist Mono rules,
+ * mobile-native protections, View Transitions, and compositor-only keyframes.
  */
 @layer base {
   html {
@@ -22,17 +22,27 @@
     overflow-x: clip;
     overscroll-behavior: none;
     font-size: 14.5px;
-    line-height: 1.5;
+    line-height: 1.55;
   }
 
+  /* Editorial display serif reserved for page titles, greetings, course titles & major sections. */
   h1,
   h2,
-  h3,
-  h4 {
+  h3 {
     font-family: var(--font-display);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    font-variation-settings: 'opsz' 72;
     color: inherit;
     text-wrap: balance;
     overflow-wrap: break-word;
+    min-width: 0;
+  }
+
+  h4 {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    color: inherit;
     min-width: 0;
   }
 
@@ -40,7 +50,6 @@
     text-wrap: pretty;
   }
 
-  /* Instant, visible keyboard focus ring on every interactive control. */
   :where(a, button, input, select, textarea, [tabindex]):focus-visible {
     outline: 2px solid var(--amber);
     outline-offset: 2px;
@@ -56,7 +65,6 @@
     user-select: none;
   }
 
-  /* Prevent iOS Safari zoom on input focus without disabling accessibility zoom. */
   @media (pointer: coarse) {
     input,
     textarea,
@@ -68,6 +76,13 @@
 
 .font-display {
   font-family: var(--font-display);
+  font-variation-settings: 'opsz' 72;
+}
+
+.font-display-sm {
+  font-family: var(--font-display);
+  font-variation-settings: 'opsz' 24;
+  letter-spacing: -0.018em;
 }
 
 .font-code {
@@ -79,7 +94,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile press feedback for interactive controls (scale only on compositor). */
+/* Tactile press feedback for interactive controls (compositor transform only). */
 .press-scale {
   transition: transform var(--dur-press) var(--ease-out),
     background-color var(--dur-micro) var(--ease-out),
@@ -88,41 +103,15 @@
 }
 
 .press-scale:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: scale(0.975);
 }
 
-/* Slow, architectural contour drift for decorative topographic layers. */
-@keyframes topo-drift-slow {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(14px, -10px, 0) scale(1.015);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes topo-pulse-line {
-  0%,
-  100% {
-    stroke-dashoffset: 0;
-    opacity: 0.28;
-  }
-  50% {
-    stroke-dashoffset: -120;
-    opacity: 0.55;
-  }
-}
-
-.animate-topo-drift {
-  animation: topo-drift-slow 38s ease-in-out infinite;
-}
-
-.animate-topo-pulse {
-  stroke-dasharray: 180 560;
-  animation: topo-pulse-line 24s linear infinite;
+/* Architectural hairline drafting tint for subtle editorial headers. */
+.atlas-grid-paper {
+  background-image:
+    linear-gradient(rgba(78, 139, 123, 0.055) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(78, 139, 123, 0.055) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
 /* Signature Moment #1: Course card terrain contour hover drift (pointer: fine only). */
@@ -133,7 +122,7 @@
 @media (hover: hover) and (pointer: fine) {
   .group:hover .terrain-drift,
   .group:focus-visible .terrain-drift {
-    transform: translate3d(4px, -3px, 0);
+    transform: translate3d(5px, -3px, 0);
   }
 }
 
@@ -148,7 +137,6 @@
   animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-/* Gentle route fallback entrance (used on pages when View Transitions aren't running). */
 @keyframes page-unfold {
   from {
     opacity: 0;
@@ -167,12 +155,12 @@
 /* Signature Moment #3: Group acknowledgement relay ripple ring. */
 @keyframes relay-ring-pulse {
   0% {
-    opacity: 0.9;
-    transform: scale(0.82);
+    opacity: 0.92;
+    transform: scale(0.84);
   }
   100% {
     opacity: 0;
-    transform: scale(1.75);
+    transform: scale(1.78);
   }
 }
 
@@ -250,19 +238,21 @@
   animation: auth-nudge 260ms var(--ease-out);
 }
 
-/* Supporting detail: CSS @property integer counter animation. */
-@property --stat-num {
-  syntax: '<integer>';
-  initial-value: 0;
-  inherits: false;
+/* Slow architectural contour drift for decorative SVG layers. */
+@keyframes topo-drift-slow {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(12px, -8px, 0) scale(1.015);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
 }
 
-@supports (animation-timeline: view()) {
-  .scroll-reveal {
-    animation: page-unfold linear both;
-    animation-timeline: view();
-    animation-range: entry 0% entry 24%;
-  }
+.animate-topo-drift {
+  animation: topo-drift-slow 42s ease-in-out infinite;
 }
 
 /* Skip link for keyboard-only navigation. */
@@ -284,7 +274,6 @@
   top: 12px;
 }
 
-/* Safe-area padding helper for notched mobile viewports. */
 .safe-pb {
   padding-bottom: max(0.75rem, env(safe-area-inset-bottom));
 }
@@ -293,17 +282,14 @@
   padding-top: env(safe-area-inset-top);
 }
 
-/* Respect user motion preferences: keep legible states, strip movement/position animations. */
 @media (prefers-reduced-motion: reduce) {
   .animate-topo-drift,
-  .animate-topo-pulse,
   .horizon-breath,
   .auth-nudge,
   .relay-ring-pulse,
   .stamp-draw,
   .stamp-ring-pop,
-  .page-unfold,
-  .scroll-reveal {
+  .page-unfold {
     animation: none !important;
   }
 
@@ -325,7 +311,6 @@
   }
 }
 
-/* Subtle custom scrollbars for dark sidebar and wide tables. */
 .scroll-subtle {
   scrollbar-width: thin;
   scrollbar-color: var(--spruce-border-strong) transparent;

@@ -522,7 +522,8 @@ coursesRouter.get(
     const user = req.user!;
 
     if (user.role === 'admin') {
-      const coursesRes = await pool.query<{
+      // Single aggregated query replaces per-course queryCourseTracking N+1 (which fetched up to 500 rows/course).
+      const profRes = await pool.query<{
         id: string;
         code: string;
         title: string;
@@ -531,37 +532,93 @@ coursesRouter.get(
         student_count: string;
         assignment_count: string;
         group_count: string;
+        total_slots: string;
+        acknowledged: string;
+        submitted: string;
+        pending: string;
+        overdue: string;
       }>(
-        `SELECT c.id, c.code, c.title, c.description, c.created_at,
-                (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = c.id) AS student_count,
-                (SELECT COUNT(*) FROM assignments a WHERE a.course_id = c.id) AS assignment_count,
-                (SELECT COUNT(*) FROM groups g WHERE g.course_id = c.id) AS group_count
+        `WITH course_slots AS (
+           SELECT
+             a.course_id,
+             COALESCE(s.status, 'pending') AS computed_status,
+             (a.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS is_overdue
+           FROM assignments a
+           JOIN courses c ON c.id = a.course_id
+           JOIN course_enrollments ce ON ce.course_id = a.course_id
+           LEFT JOIN LATERAL (
+             SELECT g.id AS group_id
+             FROM group_members gm
+             JOIN groups g ON g.id = gm.group_id
+             WHERE gm.course_id = a.course_id AND gm.user_id = ce.student_id AND gm.status = 'active'
+             LIMIT 1
+           ) sg ON TRUE
+           LEFT JOIN submissions s
+             ON s.assignment_id = a.id
+            AND (
+              (a.submission_type = 'individual' AND s.student_id = ce.student_id)
+              OR (a.submission_type = 'group' AND sg.group_id IS NOT NULL AND s.group_id = sg.group_id)
+            )
+           WHERE c.professor_id = $1
+             AND (
+               a.target_scope = 'all'
+               OR (
+                 sg.group_id IS NOT NULL
+                 AND EXISTS (
+                   SELECT 1 FROM assignment_target_groups atg
+                   WHERE atg.assignment_id = a.id AND atg.group_id = sg.group_id
+                 )
+               )
+             )
+         ),
+         slot_agg AS (
+           SELECT
+             course_id,
+             COUNT(*) AS total_slots,
+             COUNT(*) FILTER (WHERE computed_status = 'acknowledged') AS acknowledged,
+             COUNT(*) FILTER (WHERE computed_status = 'submitted') AS submitted,
+             COUNT(*) FILTER (WHERE computed_status = 'pending') AS pending,
+             COUNT(*) FILTER (WHERE is_overdue = TRUE) AS overdue
+           FROM course_slots
+           GROUP BY course_id
+         )
+         SELECT
+           c.id, c.code, c.title, c.description, c.created_at,
+           (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = c.id) AS student_count,
+           (SELECT COUNT(*) FROM assignments a WHERE a.course_id = c.id) AS assignment_count,
+           (SELECT COUNT(*) FROM groups g WHERE g.course_id = c.id) AS group_count,
+           COALESCE(sa.total_slots, 0) AS total_slots,
+           COALESCE(sa.acknowledged, 0) AS acknowledged,
+           COALESCE(sa.submitted, 0) AS submitted,
+           COALESCE(sa.pending, 0) AS pending,
+           COALESCE(sa.overdue, 0) AS overdue
          FROM courses c
+         LEFT JOIN slot_agg sa ON sa.course_id = c.id
          WHERE c.professor_id = $1
          ORDER BY c.code ASC`,
         [user.id]
       );
 
-      const courses = await Promise.all(
-        coursesRes.rows.map(async (c) => {
-          const { counts } = await queryCourseTracking(c.id, { status: 'all' });
-          const completionRate =
-            counts.total > 0 ? Math.round((counts.acknowledged / counts.total) * 100) : 0;
-          return {
-            id: c.id,
-            code: c.code,
-            title: c.title,
-            description: c.description,
-            createdAt: c.created_at,
-            professorName: user.fullName,
-            studentCount: Number(c.student_count),
-            assignmentCount: Number(c.assignment_count),
-            groupCount: Number(c.group_count),
-            breakdown: counts,
-            completionRate,
-          };
-        })
-      );
+      const courses = profRes.rows.map((c) => {
+        const total = Number(c.total_slots);
+        const acknowledged = Number(c.acknowledged);
+        const submitted = Number(c.submitted);
+        const pending = Number(c.pending);
+        const overdue = Number(c.overdue);
+        return {
+          id: c.id,
+          code: c.code,
+          title: c.title,
+          description: c.description,
+          createdAt: c.created_at,
+          professorName: user.fullName,
+          studentCount: Number(c.student_count),
+          assignmentCount: Number(c.assignment_count),
+          groupCount: Number(c.group_count),
+          breakdown: { total, acknowledged, submitted, pending, overdue },
+          completionRate: total > 0 ? Math.round((acknowledged / total) * 100) : 0,
+        };
+      });
 
       const overall = courses.reduce(
         (acc, c) => ({
@@ -588,8 +645,8 @@ coursesRouter.get(
       return;
     }
 
-    // Student view: enrolled courses with professor, next due assignment, progress, and my group.
-    const enrolledRes = await pool.query<{
+    // Student view: single CTE returning enrolled courses, group info, progress, and next due item.
+    const studentRes = await pool.query<{
       id: string;
       code: string;
       title: string;
@@ -601,66 +658,125 @@ coursesRouter.get(
       my_group_code: string | null;
       my_role: 'leader' | 'member' | null;
       pending_invites: string;
+      total_assignments: string;
+      acknowledged_count: string;
+      submitted_count: string;
+      overdue_count: string;
+      next_due: {
+        id: string;
+        title: string;
+        dueDate: string;
+        submissionType: SubmissionType;
+        myStatus: 'pending' | 'submitted' | 'acknowledged';
+        isOverdue: boolean;
+      } | null;
     }>(
-      `SELECT c.id, c.code, c.title, c.description, u.full_name AS professor_name, c.created_at,
-              mg.id AS my_group_id, mg.name AS my_group_name, mg.code AS my_group_code,
-              mg.member_role AS my_role,
-              (SELECT COUNT(*) FROM group_members inv
-               WHERE inv.course_id = c.id AND inv.user_id = $1 AND inv.status = 'invited') AS pending_invites
-       FROM course_enrollments ce
-       JOIN courses c ON c.id = ce.course_id
-       JOIN users u ON u.id = c.professor_id
-       LEFT JOIN LATERAL (
-         SELECT g.id, g.name, g.code, gm.member_role
-         FROM group_members gm
-         JOIN groups g ON g.id = gm.group_id
-         WHERE gm.course_id = c.id AND gm.user_id = $1 AND gm.status = 'active'
-         LIMIT 1
-       ) mg ON TRUE
-       WHERE ce.student_id = $1
-       ORDER BY c.code ASC`,
+      `WITH enrolled AS (
+         SELECT
+           c.id, c.code, c.title, c.description, u.full_name AS professor_name, c.created_at,
+           mg.id AS my_group_id, mg.name AS my_group_name, mg.code AS my_group_code,
+           mg.member_role AS my_role,
+           (SELECT COUNT(*) FROM group_members inv
+            WHERE inv.course_id = c.id AND inv.user_id = $1 AND inv.status = 'invited') AS pending_invites
+         FROM course_enrollments ce
+         JOIN courses c ON c.id = ce.course_id
+         JOIN users u ON u.id = c.professor_id
+         LEFT JOIN LATERAL (
+           SELECT g.id, g.name, g.code, gm.member_role
+           FROM group_members gm
+           JOIN groups g ON g.id = gm.group_id
+           WHERE gm.course_id = c.id AND gm.user_id = $1 AND gm.status = 'active'
+           LIMIT 1
+         ) mg ON TRUE
+         WHERE ce.student_id = $1
+       ),
+       visible_assignments AS (
+         SELECT
+           a.course_id, a.id, a.title, a.due_date, a.submission_type,
+           COALESCE(s.status, 'pending') AS my_status,
+           (a.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS is_overdue
+         FROM assignments a
+         JOIN enrolled e ON e.id = a.course_id
+         LEFT JOIN submissions s
+           ON s.assignment_id = a.id
+          AND (
+            (a.submission_type = 'individual' AND s.student_id = $1)
+            OR (a.submission_type = 'group' AND e.my_group_id IS NOT NULL AND s.group_id = e.my_group_id)
+          )
+         WHERE a.target_scope = 'all'
+            OR (
+              e.my_group_id IS NOT NULL
+              AND EXISTS (
+                SELECT 1 FROM assignment_target_groups atg
+                WHERE atg.assignment_id = a.id AND atg.group_id = e.my_group_id
+              )
+            )
+       ),
+       asgn_agg AS (
+         SELECT
+           course_id,
+           COUNT(*) AS total_assignments,
+           COUNT(*) FILTER (WHERE my_status = 'acknowledged') AS acknowledged_count,
+           COUNT(*) FILTER (WHERE my_status = 'submitted') AS submitted_count,
+           COUNT(*) FILTER (WHERE is_overdue = TRUE) AS overdue_count
+         FROM visible_assignments
+         GROUP BY course_id
+       ),
+       next_due_cte AS (
+         SELECT DISTINCT ON (course_id)
+           course_id,
+           json_build_object(
+             'id', id,
+             'title', title,
+             'dueDate', due_date,
+             'submissionType', submission_type,
+             'myStatus', my_status,
+             'isOverdue', is_overdue
+           ) AS next_due
+         FROM visible_assignments
+         WHERE my_status <> 'acknowledged'
+         ORDER BY course_id, due_date ASC
+       )
+       SELECT
+         e.*,
+         COALESCE(aa.total_assignments, 0) AS total_assignments,
+         COALESCE(aa.acknowledged_count, 0) AS acknowledged_count,
+         COALESCE(aa.submitted_count, 0) AS submitted_count,
+         COALESCE(aa.overdue_count, 0) AS overdue_count,
+         nd.next_due
+       FROM enrolled e
+       LEFT JOIN asgn_agg aa ON aa.course_id = e.id
+       LEFT JOIN next_due_cte nd ON nd.course_id = e.id
+       ORDER BY e.code ASC`,
       [user.id]
     );
 
-    const courses = await Promise.all(
-      enrolledRes.rows.map(async (c) => {
-        const list = await loadCourseAssignments(c.id, user.id, 'student');
-        const total = list.length;
-        const acknowledged = list.filter((a) => a.myStatus === 'acknowledged').length;
-        const submitted = list.filter((a) => a.myStatus === 'submitted').length;
-        const overdue = list.filter((a) => a.isOverdue).length;
-        const pending = Math.max(0, total - acknowledged - submitted);
-        const upcoming = list.find((a) => a.myStatus !== 'acknowledged') ?? null;
-        return {
-          id: c.id,
-          code: c.code,
-          title: c.title,
-          description: c.description,
-          professorName: c.professor_name,
-          createdAt: c.created_at,
-          myGroup: c.my_group_id
-            ? { id: c.my_group_id, name: c.my_group_name!, code: c.my_group_code!, myRole: c.my_role! }
-            : null,
-          pendingInviteCount: Number(c.pending_invites),
-          totalAssignments: total,
-          acknowledgedCount: acknowledged,
-          submittedCount: submitted,
-          pendingCount: pending,
-          overdueCount: overdue,
-          progressPct: total > 0 ? Math.round((acknowledged / total) * 100) : 0,
-          nextDueAssignment: upcoming
-            ? {
-                id: upcoming.id,
-                title: upcoming.title,
-                dueDate: upcoming.dueDate,
-                submissionType: upcoming.submissionType,
-                myStatus: upcoming.myStatus,
-                isOverdue: upcoming.isOverdue,
-              }
-            : null,
-        };
-      })
-    );
+    const courses = studentRes.rows.map((c) => {
+      const total = Number(c.total_assignments);
+      const acknowledged = Number(c.acknowledged_count);
+      const submitted = Number(c.submitted_count);
+      const overdue = Number(c.overdue_count);
+      const pending = Math.max(0, total - acknowledged - submitted);
+      return {
+        id: c.id,
+        code: c.code,
+        title: c.title,
+        description: c.description,
+        professorName: c.professor_name,
+        createdAt: c.created_at,
+        myGroup: c.my_group_id
+          ? { id: c.my_group_id, name: c.my_group_name!, code: c.my_group_code!, myRole: c.my_role! }
+          : null,
+        pendingInviteCount: Number(c.pending_invites),
+        totalAssignments: total,
+        acknowledgedCount: acknowledged,
+        submittedCount: submitted,
+        pendingCount: pending,
+        overdueCount: overdue,
+        progressPct: total > 0 ? Math.round((acknowledged / total) * 100) : 0,
+        nextDueAssignment: c.next_due,
+      };
+    });
 
     res.json({ courses });
   })
@@ -713,62 +829,69 @@ coursesRouter.get(
     const { id: courseId } = req.params as z.infer<typeof uuidParamSchema>;
     const user = req.user!;
 
-    if (user.role === 'admin') {
-      await assertProfessorOwnsCourse(user.id, courseId);
-    } else {
-      await assertStudentEnrolled(user.id, courseId);
+    const [courseRes, assignments, groupsRes] = await Promise.all([
+      pool.query<{
+        id: string;
+        code: string;
+        title: string;
+        description: string;
+        professor_id: string;
+        professor_name: string;
+        created_at: string;
+        student_count: string;
+        group_count: string;
+        is_enrolled: boolean;
+      }>(
+        `SELECT c.id, c.code, c.title, c.description, c.professor_id, u.full_name AS professor_name,
+                c.created_at,
+                (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = c.id) AS student_count,
+                (SELECT COUNT(*) FROM groups g WHERE g.course_id = c.id) AS group_count,
+                EXISTS (
+                  SELECT 1 FROM course_enrollments ce WHERE ce.course_id = c.id AND ce.student_id = $2
+                ) AS is_enrolled
+         FROM courses c
+         JOIN users u ON u.id = c.professor_id
+         WHERE c.id = $1`,
+        [courseId, user.id]
+      ),
+      loadCourseAssignments(courseId, user.id, user.role),
+      pool.query<{
+        id: string;
+        name: string;
+        code: string;
+        description: string;
+        leader_id: string;
+        leader_name: string;
+        active_count: string;
+        invited_count: string;
+        my_status: 'active' | 'invited' | null;
+        my_role: 'leader' | 'member' | null;
+      }>(
+        `SELECT g.id, g.name, g.code, g.description, g.leader_id, lu.full_name AS leader_name,
+                COUNT(gm.id) FILTER (WHERE gm.status = 'active') AS active_count,
+                COUNT(gm.id) FILTER (WHERE gm.status = 'invited') AS invited_count,
+                MAX(gm.status) FILTER (WHERE gm.user_id = $2) AS my_status,
+                MAX(gm.member_role) FILTER (WHERE gm.user_id = $2) AS my_role
+         FROM groups g
+         JOIN users lu ON lu.id = g.leader_id
+         LEFT JOIN group_members gm ON gm.group_id = g.id
+         WHERE g.course_id = $1
+         GROUP BY g.id, lu.full_name
+         ORDER BY g.name ASC`,
+        [courseId, user.id]
+      ),
+    ]);
+
+    const c = courseRes.rows[0];
+    if (!c) {
+      throw new HttpError(404, 'Course not found.', 'COURSE_NOT_FOUND');
     }
-
-    const courseRes = await pool.query<{
-      id: string;
-      code: string;
-      title: string;
-      description: string;
-      professor_id: string;
-      professor_name: string;
-      created_at: string;
-      student_count: string;
-      group_count: string;
-    }>(
-      `SELECT c.id, c.code, c.title, c.description, c.professor_id, u.full_name AS professor_name,
-              c.created_at,
-              (SELECT COUNT(*) FROM course_enrollments ce WHERE ce.course_id = c.id) AS student_count,
-              (SELECT COUNT(*) FROM groups g WHERE g.course_id = c.id) AS group_count
-       FROM courses c
-       JOIN users u ON u.id = c.professor_id
-       WHERE c.id = $1`,
-      [courseId]
-    );
-    const c = courseRes.rows[0]!;
-
-    const assignments = await loadCourseAssignments(courseId, user.id, user.role);
-
-    // Fetch groups inside course scope.
-    const groupsRes = await pool.query<{
-      id: string;
-      name: string;
-      code: string;
-      description: string;
-      leader_id: string;
-      leader_name: string;
-      active_count: string;
-      invited_count: string;
-      my_status: 'active' | 'invited' | null;
-      my_role: 'leader' | 'member' | null;
-    }>(
-      `SELECT g.id, g.name, g.code, g.description, g.leader_id, lu.full_name AS leader_name,
-              COUNT(gm.id) FILTER (WHERE gm.status = 'active') AS active_count,
-              COUNT(gm.id) FILTER (WHERE gm.status = 'invited') AS invited_count,
-              MAX(gm.status) FILTER (WHERE gm.user_id = $2) AS my_status,
-              MAX(gm.member_role) FILTER (WHERE gm.user_id = $2) AS my_role
-       FROM groups g
-       JOIN users lu ON lu.id = g.leader_id
-       LEFT JOIN group_members gm ON gm.group_id = g.id
-       WHERE g.course_id = $1
-       GROUP BY g.id, lu.full_name
-       ORDER BY g.name ASC`,
-      [courseId, user.id]
-    );
+    if (user.role === 'admin' && c.professor_id !== user.id) {
+      throw new HttpError(403, 'You do not teach this course.', 'NOT_COURSE_OWNER');
+    }
+    if (user.role === 'student' && !c.is_enrolled) {
+      throw new HttpError(403, 'You are not enrolled in this course.', 'NOT_ENROLLED');
+    }
 
     const groups = groupsRes.rows.map((g) => ({
       id: g.id,

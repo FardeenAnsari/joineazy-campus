@@ -131,17 +131,21 @@ export async function assertProfessorOwnsCourse(professorId: string, courseId: s
   }
 }
 
-/** Assert a student is enrolled in the given course; throws 404 if missing, 403 if not enrolled. */
+/** Assert a student is enrolled in the given course in one roundtrip. */
 export async function assertStudentEnrolled(studentId: string, courseId: string): Promise<void> {
-  const courseExists = await pool.query('SELECT 1 FROM courses WHERE id = $1', [courseId]);
-  if (!courseExists.rowCount) {
-    throw new HttpError(404, 'Course not found.', 'COURSE_NOT_FOUND');
-  }
-  const enrolled = await pool.query(
-    'SELECT 1 FROM course_enrollments WHERE course_id = $1 AND student_id = $2',
+  const res = await pool.query<{ is_enrolled: boolean }>(
+    `SELECT EXISTS (
+       SELECT 1 FROM course_enrollments ce WHERE ce.course_id = c.id AND ce.student_id = $2
+     ) AS is_enrolled
+     FROM courses c
+     WHERE c.id = $1`,
     [courseId, studentId]
   );
-  if (!enrolled.rowCount) {
+  const row = res.rows[0];
+  if (!row) {
+    throw new HttpError(404, 'Course not found.', 'COURSE_NOT_FOUND');
+  }
+  if (!row.is_enrolled) {
     throw new HttpError(403, 'You are not enrolled in this course.', 'NOT_ENROLLED');
   }
 }
@@ -164,6 +168,7 @@ export async function getAssignmentDetail(assignmentId: string, user: AuthUser):
     created_at: string;
     updated_at: string;
     target_groups: Array<{ id: string; name: string; code: string }>;
+    is_enrolled: boolean;
   }>(
     `SELECT a.id, a.course_id, c.code AS course_code, c.title AS course_title,
             c.professor_id, u.full_name AS professor_name,
@@ -175,12 +180,15 @@ export async function getAssignmentDetail(assignmentId: string, user: AuthUser):
                JOIN groups g ON g.id = atg.group_id
                WHERE atg.assignment_id = a.id),
               '[]'::json
-            ) AS target_groups
+            ) AS target_groups,
+            EXISTS (
+              SELECT 1 FROM course_enrollments ce WHERE ce.course_id = a.course_id AND ce.student_id = $2
+            ) AS is_enrolled
      FROM assignments a
      JOIN courses c ON c.id = a.course_id
      JOIN users u ON u.id = c.professor_id
      WHERE a.id = $1`,
-    [assignmentId]
+    [assignmentId, user.id]
   );
 
   const asgn = asgnRes.rows[0];
@@ -277,8 +285,10 @@ export async function getAssignmentDetail(assignmentId: string, user: AuthUser):
     };
   }
 
-  // Student path: verify enrollment in assignment's course.
-  await assertStudentEnrolled(user.id, asgn.course_id);
+  // Student path: verify enrollment using the flag already fetched with assignment detail.
+  if (!asgn.is_enrolled) {
+    throw new HttpError(403, 'You are not enrolled in this course.', 'NOT_ENROLLED');
+  }
 
   // Load caller's active group in this course (if any).
   const groupRes = await pool.query<{
@@ -311,26 +321,68 @@ export async function getAssignmentDetail(assignmentId: string, user: AuthUser):
     }
   }
 
+  // Load group members and submission row concurrently to halve DB roundtrips.
+  const needsGroup = asgn.submission_type === 'group' && !myGroupRow;
   let members: GroupMemberDetail[] = [];
-  if (myGroupRow) {
-    const mRes = await pool.query<{
-      id: string;
-      student_id: string | null;
-      full_name: string;
-      email: string;
-      avatar_color: string;
-      member_role: 'leader' | 'member';
-      status: 'invited' | 'active';
-      joined_at: string | null;
-    }>(
-      `SELECT u.id, u.student_id, u.full_name, u.email, u.avatar_color,
-              gm.member_role, gm.status, gm.joined_at
-       FROM group_members gm
-       JOIN users u ON u.id = gm.user_id
-       WHERE gm.group_id = $1
-       ORDER BY (gm.member_role = 'leader') DESC, (gm.status = 'active') DESC, u.full_name ASC`,
-      [myGroupRow.id]
-    );
+  let subPayload: SubmissionPayload | null = null;
+
+  const [mRes, subRes] = await Promise.all([
+    myGroupRow
+      ? pool.query<{
+          id: string;
+          student_id: string | null;
+          full_name: string;
+          email: string;
+          avatar_color: string;
+          member_role: 'leader' | 'member';
+          status: 'invited' | 'active';
+          joined_at: string | null;
+        }>(
+          `SELECT u.id, u.student_id, u.full_name, u.email, u.avatar_color,
+                  gm.member_role, gm.status, gm.joined_at
+           FROM group_members gm
+           JOIN users u ON u.id = gm.user_id
+           WHERE gm.group_id = $1
+           ORDER BY (gm.member_role = 'leader') DESC, (gm.status = 'active') DESC, u.full_name ASC`,
+          [myGroupRow.id]
+        )
+      : Promise.resolve(null),
+    !needsGroup
+      ? pool.query<{
+          assignment_id: string;
+          group_id: string | null;
+          status: SubmissionRowStatus;
+          submitted_by: string;
+          submitted_by_name: string;
+          submitted_at: string;
+          acknowledged_by: string | null;
+          acknowledged_by_name: string | null;
+          acknowledged_at: string | null;
+          note: string;
+        }>(
+          asgn.submission_type === 'group'
+            ? `SELECT s.assignment_id, s.group_id, s.status,
+                      s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
+                      s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
+                      s.note
+               FROM submissions s
+               JOIN users su ON su.id = s.submitted_by
+               LEFT JOIN users au ON au.id = s.acknowledged_by
+               WHERE s.assignment_id = $1 AND s.group_id = $2`
+            : `SELECT s.assignment_id, s.group_id, s.status,
+                      s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
+                      s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
+                      s.note
+               FROM submissions s
+               JOIN users su ON su.id = s.submitted_by
+               LEFT JOIN users au ON au.id = s.acknowledged_by
+               WHERE s.assignment_id = $1 AND s.student_id = $2`,
+          [asgn.id, asgn.submission_type === 'group' ? myGroupRow!.id : user.id]
+        )
+      : Promise.resolve(null),
+  ]);
+
+  if (mRes) {
     members = mRes.rows.map((m) => ({
       id: m.id,
       studentId: m.student_id,
@@ -343,43 +395,7 @@ export async function getAssignmentDetail(assignmentId: string, user: AuthUser):
     }));
   }
 
-  // Load submission row (strictly keyed by student_id for individual, group_id for group).
-  const needsGroup = asgn.submission_type === 'group' && !myGroupRow;
-  let subPayload: SubmissionPayload | null = null;
-
-  if (!needsGroup) {
-    const subRes = await pool.query<{
-      assignment_id: string;
-      group_id: string | null;
-      status: SubmissionRowStatus;
-      submitted_by: string;
-      submitted_by_name: string;
-      submitted_at: string;
-      acknowledged_by: string | null;
-      acknowledged_by_name: string | null;
-      acknowledged_at: string | null;
-      note: string;
-    }>(
-      asgn.submission_type === 'group'
-        ? `SELECT s.assignment_id, s.group_id, s.status,
-                  s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
-                  s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
-                  s.note
-           FROM submissions s
-           JOIN users su ON su.id = s.submitted_by
-           LEFT JOIN users au ON au.id = s.acknowledged_by
-           WHERE s.assignment_id = $1 AND s.group_id = $2`
-        : `SELECT s.assignment_id, s.group_id, s.status,
-                  s.submitted_by, su.full_name AS submitted_by_name, s.submitted_at,
-                  s.acknowledged_by, au.full_name AS acknowledged_by_name, s.acknowledged_at,
-                  s.note
-           FROM submissions s
-           JOIN users su ON su.id = s.submitted_by
-           LEFT JOIN users au ON au.id = s.acknowledged_by
-           WHERE s.assignment_id = $1 AND s.student_id = $2`,
-      [asgn.id, asgn.submission_type === 'group' ? myGroupRow!.id : user.id]
-    );
-
+  if (subRes) {
     const row = subRes.rows[0];
     if (row) {
       subPayload = {

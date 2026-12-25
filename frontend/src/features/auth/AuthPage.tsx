@@ -240,49 +240,49 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <div className="flex items-center gap-3">
             <CampusMark className="h-9 w-9" />
             <div>
-              <p className="font-display text-base font-semibold tracking-[-0.015em] text-[var(--ink-on-dark)]">
+              <p className="font-display-sm text-[17px] font-medium text-[var(--ink-on-dark)]">
                 Joineazy Campus
               </p>
-              <p className="text-[12.5px] text-[var(--ink-on-dark-subtle)]">
-                Course groups &amp; verified submissions
+              <p className="font-code text-[10.5px] tracking-[0.06em] text-[var(--ink-on-dark-subtle)]">
+                TERRAIN ATLAS · ACADEMIC PORTAL
               </p>
             </div>
           </div>
 
           <div className="my-10 max-w-xl page-unfold lg:my-0">
-            <h1 className="font-display text-[32px] font-semibold leading-[1.12] tracking-[-0.03em] text-[var(--ink-on-dark)] sm:text-[42px]">
-              Coordinate course groups and verify every submission.
+            <h1 className="font-display text-[clamp(2.2rem,4.4vw,3.45rem)] font-medium leading-[1.06] text-[var(--ink-on-dark)]">
+              Map every course. Verify every submission.
             </h1>
-            <p className="mt-4 max-w-md text-[15px] leading-relaxed text-[var(--ink-on-dark-muted)]">
+            <p className="mt-5 max-w-md text-[15.5px] leading-relaxed text-[var(--ink-on-dark-muted)]">
               Enrol across courses, form one team per course, upload to OneDrive, and let the group leader acknowledge once for everyone.
             </p>
 
-            <dl className="mt-9 grid gap-4 sm:grid-cols-3 lg:max-w-lg">
-              <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
-                <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
-                  <Users className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
-                  Course teams
+            <dl className="mt-10 grid gap-5 border-t border-[var(--spruce-border)] pt-6 sm:grid-cols-3 lg:max-w-lg">
+              <div>
+                <dt className="flex items-center gap-1.5 font-code text-[11px] font-medium text-[var(--amber)]">
+                  <Users className="h-3.5 w-3.5" aria-hidden="true" />
+                  01 · TEAMS
                 </dt>
-                <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                  One active group per course.
+                <dd className="mt-1.5 text-[13px] leading-snug text-[var(--ink-on-dark-muted)]">
+                  One active group per student per course.
                 </dd>
               </div>
-              <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
-                <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
-                  <ShieldCheck className="h-4 w-4 text-[var(--success-dark)]" aria-hidden="true" />
-                  Leader ack
+              <div>
+                <dt className="flex items-center gap-1.5 font-code text-[11px] font-medium text-[var(--success-dark)]">
+                  <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
+                  02 · LEADER
                 </dt>
-                <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                  Single ack shared by all members.
+                <dd className="mt-1.5 text-[13px] leading-snug text-[var(--ink-on-dark-muted)]">
+                  One acknowledgement shared across the team.
                 </dd>
               </div>
-              <div className="rounded-[var(--radius-lg)] border border-[var(--spruce-border)] bg-[var(--spruce-auth-card)] p-3.5">
-                <dt className="flex items-center gap-2 text-[13px] font-medium text-[var(--ink-on-dark)]">
-                  <Layers className="h-4 w-4 text-[var(--amber)]" aria-hidden="true" />
-                  Course tracking
+              <div>
+                <dt className="flex items-center gap-1.5 font-code text-[11px] font-medium text-[var(--amber)]">
+                  <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+                  03 · LEDGER
                 </dt>
-                <dd className="mt-1 text-[12.5px] text-[var(--ink-on-dark-muted)]">
-                  Filter pending, submitted, ack, overdue.
+                <dd className="mt-1.5 text-[13px] leading-snug text-[var(--ink-on-dark-muted)]">
+                  Filter pending, submitted, ack, and overdue.
                 </dd>
               </div>
             </dl>
@@ -341,7 +341,7 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               </Link>
             </div>
 
-            <h2 className="font-display text-2xl font-semibold tracking-[-0.025em] text-[var(--ink)]">
+            <h2 className="font-display-sm text-[26px] font-medium leading-[1.15] text-[var(--ink)]">
               {mode === 'login' ? 'Sign in to your workspace' : 'Register as a student'}
             </h2>
             <p className="mt-1.5 text-[14px] text-[var(--ink-muted)]">

@@ -5,7 +5,8 @@
 import * as React from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { ClipboardCheck, Download, Search } from 'lucide-react';
-import { apiRequest, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import { fetchCached } from '@/lib/queryCache';
 import { WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
 import { SubmissionStatusBadge, SubmissionTypeBadge } from '@/components/campus/StatusBadge';
 import { Avatar } from '@/components/ui/avatar';
@@ -34,9 +35,9 @@ export function AdminSubmissionsPage() {
 
   React.useEffect(() => {
     Promise.all([
-      apiRequest<{ courses: ProfessorCourseCard[] }>('/courses'),
-      apiRequest<{ assignments: Assignment[] }>('/assignments'),
-      apiRequest<{ groups: Group[] }>('/groups'),
+      fetchCached<{ courses: ProfessorCourseCard[] }>('/courses'),
+      fetchCached<{ assignments: Assignment[] }>('/assignments'),
+      fetchCached<{ groups: Group[] }>('/groups'),
     ])
       .then(([c, a, g]) => {
         setCourses(c.courses);
@@ -56,7 +57,7 @@ export function AdminSubmissionsPage() {
       if (assignmentId) qs.set('assignmentId', assignmentId);
       if (groupId) qs.set('groupId', groupId);
       if (status && status !== 'all') qs.set('status', status);
-      const res = await apiRequest<{ rows: TrackingRow[] }>(
+      const res = await fetchCached<{ rows: TrackingRow[] }>(
         `/analytics/tracking${qs.toString() ? `?${qs.toString()}` : ''}`
       );
       if (reqId === requestIdRef.current) setRows(res.rows);
@@ -129,14 +130,17 @@ export function AdminSubmissionsPage() {
 
   return (
     <div className="space-y-6 page-unfold">
-      <header className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-7 sm:px-8">
+      <header className="atlas-grid-paper relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-7 pt-8 sm:px-9 sm:pt-10">
         <WorkspaceHeaderContours />
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] sm:text-[34px]">
-              Submissions
+            <div className="font-code text-[11.5px] tracking-[0.06em] text-[var(--ink-subtle)]">
+              CROSS-COURSE LEDGER
+            </div>
+            <h1 className="mt-2 font-display text-[clamp(2rem,3.6vw,2.75rem)] font-medium leading-[1.08] text-[var(--ink)]">
+              Submissions.
             </h1>
-            <p className="mt-1.5 max-w-xl text-[14.5px] text-[var(--ink-muted)]">
+            <p className="mt-2 max-w-xl text-[15px] text-[var(--ink-muted)]">
               Filter student-wise and group-wise records across all courses you teach.
             </p>
           </div>

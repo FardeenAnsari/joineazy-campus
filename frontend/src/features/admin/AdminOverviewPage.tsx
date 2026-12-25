@@ -16,7 +16,8 @@ import {
   YAxis,
 } from 'recharts';
 import { ArrowUpRight, BookOpenCheck, ClipboardCheck } from 'lucide-react';
-import { apiRequest, ApiError } from '@/lib/api';
+import { ApiError } from '@/lib/api';
+import { fetchCached, getCached } from '@/lib/queryCache';
 import { DarkPanelContours, WorkspaceHeaderContours } from '@/components/backgrounds/CartographyLayers';
 import { ProgressBar } from '@/components/ui/progress';
 import { CardSkeleton, EmptyState, ErrorState } from '@/components/ui/states';
@@ -24,18 +25,21 @@ import { pluralize } from '@/lib/format';
 import type { AnalyticsOverview } from '@/types';
 
 export function AdminOverviewPage() {
-  const [data, setData] = React.useState<AnalyticsOverview | null>(null);
-  const [loading, setLoading] = React.useState(true);
+  const cached = getCached<AnalyticsOverview>('/analytics/overview');
+  const [data, setData] = React.useState<AnalyticsOverview | null>(cached);
+  const [loading, setLoading] = React.useState(!cached);
   const [error, setError] = React.useState('');
 
-  const load = React.useCallback(async () => {
-    setLoading(true);
+  const load = React.useCallback(async (force = false) => {
+    if (!getCached('/analytics/overview')) setLoading(true);
     setError('');
     try {
-      const res = await apiRequest<AnalyticsOverview>('/analytics/overview');
+      const res = await fetchCached<AnalyticsOverview>('/analytics/overview', { force });
       setData(res);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : 'Unable to load analytics.');
+      if (!getCached('/analytics/overview')) {
+        setError(err instanceof ApiError ? err.message : 'Unable to load analytics.');
+      }
     } finally {
       setLoading(false);
     }
@@ -62,12 +66,15 @@ export function AdminOverviewPage() {
 
   return (
     <div className="space-y-6 page-unfold">
-      <header className="relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-6 pt-7 sm:px-8">
+      <header className="atlas-grid-paper relative overflow-hidden border-b border-[var(--border)] bg-[var(--canvas)] px-5 pb-7 pt-8 sm:px-9 sm:pt-10">
         <WorkspaceHeaderContours />
         <div className="relative z-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
-            <h1 className="font-display text-[30px] font-semibold leading-[1.15] tracking-[-0.025em] text-[var(--ink)] sm:text-[34px]">
-              Analytics
+            <div className="font-code text-[11.5px] tracking-[0.06em] text-[var(--ink-subtle)]">
+              FACULTY ANALYTICS
+            </div>
+            <h1 className="mt-2 font-display text-[clamp(2rem,3.6vw,2.75rem)] font-medium leading-[1.08] text-[var(--ink)]">
+              Completion overview.
             </h1>
             <p className="mt-1.5 max-w-xl text-[14.5px] text-[var(--ink-muted)]">
               Cross-course completion breakdown across your courses, assignments, and student teams.

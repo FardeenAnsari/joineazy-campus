@@ -8,31 +8,11 @@
 
 # Joineazy Campus
 
-Full-stack student, course-scoped group, and assignment management system for **Joineazy Technical Task 2 (Full Stack Intern)**. This continuation extends Round 1 with courses, enrollments, a single shared submission table for both `individual` and `group` assignments, leader-only group acknowledgement enforced on the server, role-driven redirects, and a lightweight contour motion system.
+Full-stack student, course-scoped group, and assignment management system for **Joineazy Technical Task 2 (Full Stack Intern)**. Redesigned in the **Terrain Atlas** visual identity: **Fraunces** editorial display typography, **Instrument Sans** interface copy, **Geist Mono** technical metadata, Deep Spruce (`#0C1110` / `#12201B`) navigation and elevation panels, Warm Canvas (`#F3F5F2`) paper workspaces, and Signal Amber (`#E58A3C`) accents.
 
 **Live application:** https://joineazy-campus.vercel.app
 
-![Joineazy Campus Round 2 walkthrough](docs/media/round2-demo.gif)
-
----
-
-## Screenshots
-
-| Login (living contour map + inline validation) | Student dashboard (course grid + terrain tiles) |
-| --- | --- |
-| ![Login screen](docs/media/login.png) | ![Student dashboard](docs/media/student-dashboard.png) |
-
-| Individual assignment (acknowledged + ink stamp) | Group assignment (non-leader waiting state) |
-| --- | --- |
-| ![Individual assignment](docs/media/assignment-individual.png) | ![Group waiting state](docs/media/assignment-group-waiting.png) |
-
-| Group assignment (acknowledged relay) | Professor dashboard (courses + analytics strip) |
-| --- | --- |
-| ![Group relay acknowledged](docs/media/assignment-group-relay.png) | ![Professor dashboard](docs/media/professor-dashboard.png) |
-
-| Professor tracking (status chips + overdue filter) | Mobile student dashboard (360px, zero overflow) |
-| --- | --- |
-| ![Professor tracking](docs/media/professor-tracking.png) | ![Mobile student dashboard](docs/media/student-dashboard-mobile.png) |
+> Local walkthrough screenshots and GIF captures can be regenerated anytime with `node scripts/capture-media.mjs` (writes locally to gitignored `docs/media/`). Live desktop and mobile preview videos are also embedded in the `#about` footer of `/login`.
 
 ---
 
@@ -56,7 +36,9 @@ All 12 seeded students (`CS2026-001`–`006` and `CS2026-201`–`206`) share pas
 
 ## UI/UX Design Choices & Reasoning
 
-- **Hybrid spruce-and-paper hierarchy:** The persistent `#0C1110` sidebar and selective `#12201B` metric strips separate navigation and key progress totals from dense white cards and tables on `#F3F5F2`. Long tables and descriptions always sit on clean flat paper with zero background texture.
+- **Typography (self-hosted variable WOFF2, `font-display: swap`):** `Fraunces` (`65.1 KB`, `opsz 9..144`, `wght 400..600`, `SOFT=50`, `WONK=0`, preloaded) for greetings and titles, `Instrument Sans` (`29.2 KB`) for UI and body, `Geist Mono` (`22.6 KB`, `tabular-nums`) for codes, IDs, and timestamps. Zero external Google Fonts DNS/TLS roundtrips.
+- **Hybrid spruce-and-paper hierarchy:** The persistent `#0C1110` sidebar and selective `#12201B` elevation panels separate navigation and summary totals from dense white cards and hairline ledger tables on `#F3F5F2`. Long tables and descriptions sit on flat paper with zero background texture.
+- **Terrain Atlas metaphors:** Courses map as deterministic elevation sheets (`TerrainTile`), groups appear as connected node constellations (`GroupConstellation`), assignments track a 3-stage journey (`Upload → Submitted → Acknowledged`), and completion reads as elevation.
 - **Course-scoped groups (Version A):** Every group lives inside one course (`groups.course_id`). Students never guess which team applies to which class, and inviting teammates searches only classmates enrolled in that course.
 - **No dead buttons for non-leaders:** On a group assignment that is already `submitted`, a non-leader member sees a clear `"Waiting for <leader name> to acknowledge"` panel instead of a disabled button. An ungrouped student on a group assignment sees `"Form or join a group"` linking straight to `#group` on the course page.
 - **Icon + text status vocabulary:** `Acknowledged`, `Submitted`, `Pending`, `Overdue`, and `Late` appear identically for individual and group assignments using Lucide icons plus text labels, never color alone.
@@ -287,4 +269,4 @@ node scripts/capture-media.mjs
 ## Deployment & Demo Media Notes
 
 - **Vercel Services (`vercel.json`):** Serves `frontend/dist` at `/` and Express (`backend/vercel.cjs`) at `/api/*`. During production builds (`VERCEL_ENV=production`), `backend/scripts/vercel-migrate.mjs` uses Neon's unpooled connection string with `pg_advisory_lock(8421002)` to run `002_courses_and_group_submissions.sql` and idempotent `seed.js` before traffic switches over.
-- **Demo media:** `docs/media/` holds committed Round 2 screenshots and `round2-demo.gif` (`3.96 MB`). `frontend/public/demo/demo.mp4` and `demo-mobile.mp4` remain committed because the `About` footer section on `/login` embeds them directly as `<video>` previews. Heavy raw captures under `docs/media/raw*` stay gitignored.
+- **Demo media:** `frontend/public/demo/demo.mp4` and `demo-mobile.mp4` remain committed because the `About` footer section on `/login` embeds them directly as `<video>` previews. Local docs, captures, and generated screenshots under `docs/` are gitignored and never pushed to the repo.
