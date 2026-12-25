@@ -12,7 +12,35 @@ Full-stack student, course-scoped group, and assignment management system for **
 
 **Live application:** https://joineazy-campus.vercel.app
 
-> Local walkthrough screenshots and GIF captures can be regenerated anytime with `node scripts/capture-media.mjs` (writes locally to gitignored `docs/media/`). Live desktop and mobile preview videos are also embedded in the `#about` footer of `/login`.
+Regenerate README screenshots, GIF, and `/login` preview videos anytime with `node scripts/capture-media.mjs --record-demos` (screenshots write to `assets/screenshots/`, demo MP4s to `frontend/public/demo/`; local docs/audit reports under `docs/` stay gitignored).
+
+---
+
+## Screenshots & Walkthrough
+
+<p align="center">
+  <img src="assets/screenshots/round2-demo.gif" alt="Joineazy Campus Round 2 Terrain Atlas walkthrough" width="680" />
+</p>
+
+| Login (Terrain Atlas) | Student Dashboard |
+| --- | --- |
+| ![Login screen](assets/screenshots/login.png) | ![Student dashboard](assets/screenshots/student-dashboard.png) |
+
+| Individual Assignment | Group Assignment (Waiting for Leader) |
+| --- | --- |
+| ![Individual assignment](assets/screenshots/assignment-individual.png) | ![Group waiting for leader](assets/screenshots/assignment-group-waiting.png) |
+
+| Group Acknowledgement Relay | Course Detail & Elevation |
+| --- | --- |
+| ![Group acknowledgement relay](assets/screenshots/assignment-group-relay.png) | ![Student course detail](assets/screenshots/student-course.png) |
+
+| Professor Dashboard | Tracking & Status Filters |
+| --- | --- |
+| ![Professor dashboard](assets/screenshots/professor-dashboard.png) | ![Professor tracking](assets/screenshots/professor-tracking.png) |
+
+<p align="center">
+  <img src="assets/screenshots/student-dashboard-mobile.png" alt="Student dashboard on 360px mobile viewport" width="280" />
+</p>
 
 ---
 
@@ -223,17 +251,17 @@ Legacy `/api/submissions/:assignmentId/initiate` and `/confirm` remain wired to 
 
 Zero new animation libraries were added. All 6 signature moments use CSS transitions/keyframes, SVG `stroke-dashoffset`, the View Transitions API, and `@property`, honoring `prefers-reduced-motion` and pausing offscreen/when hidden.
 
-- **Entry JS chunk reduction:** `789.9 kB` (`250.2 kB` gzip) -> **`28.99 kB` (`9.37 kB` gzip)** (`-96.3%` vs Round 1). Recharts (`395.5 kB` / `108.8 kB` gzip) loads only on `/professor/overview`.
+- **Entry JS chunk reduction:** `789.9 kB` (`250.2 kB` gzip) -> **`31.12 kB` (`10.28 kB` gzip)** (`-95.9%` vs Round 1). Recharts (`395.5 kB` / `108.4 kB` gzip) loads only on `/professor/overview`.
 - **Motion isolated strictly to auth canvas:** Replacing `@animate-ui` `Dialog`/`DropdownMenu` with native `radix-ui` primitives + CSS transitions shrank `vendor-motion` from `224.2 kB` (`76.6 kB` gzip) to `84.5 kB` (`30.3 kB` gzip) and removed it entirely from `index.html` preloads and all student/professor workspace routes.
-- **Initial preloaded JS (`index.html`):** `index` (`9.37 kB`) + `vendor-ui` (`49.49 kB`) + `vendor-react` (`97.92 kB`) = **`156.78 kB` gzip** (with zero Google Fonts CDN roundtrips; self-hosted variable WOFF2 `Fraunces` + `Instrument Sans` + `Geist Mono` = `116.9 kB`).
+- **Initial preloaded JS (`index.html`):** `index` (`10.28 kB`) + `vendor-ui` (`49.45 kB`) + `vendor-react` (`97.78 kB`) = **`157.5 kB` gzip** (with zero Google Fonts CDN roundtrips; self-hosted variable WOFF2 `Fraunces` + `Instrument Sans` + `Geist Mono` = `116.9 kB`).
 - **Frame rate under 4x CPU slowdown (Playwright):** **61 FPS** (`49` frames / `801 ms`) on `/student`.
-- **CLS (Playwright `PerformanceObserver`):** `0` on `/login` and `/student` (`0.0003` on professor tracking).
+- **CLS (Playwright `PerformanceObserver`):** `0` on `/login`, `/student`, `/professor/courses/:id?tab=tracking`, and 360px mobile.
 
 ### Quality & Tests
-- **Unified suite (`npm run test:all`):** 4 backend Vitest files (**27/27 tests** covering unit helpers, real Postgres integration, leader/ownership matrix, SQLi/JWT/CORS/413/400 security contracts, migration backfill, and seed idempotency) + **16 frontend helper assertions** (`format`, `viewTransition`, DiceBear URL helper).
+- **Unified suite (`npm run test:all`):** 4 backend Vitest files (**27/27 tests** covering unit helpers, real Postgres integration, leader/ownership matrix, SQLi/JWT/CORS/413/400 security contracts, migration backfill, and seed idempotency) + **24 frontend helper assertions** (`format`, `viewTransition`, gender-aware DiceBear URL helper).
 - **CI (`.github/workflows/ci.yml`):** Runs backend/frontend typechecks, builds, Postgres 16 service tests, frontend helper checks, and bundle isolation assertions (`vendor-charts` and `vendor-motion` banned from `index.html` preloads, entry chunk `< 15 kB` gzip).
 - **Zero circular dependencies** (`madge --circular` clean across 41 frontend and 22 backend files).
-- **Avatars:** Deterministic DiceBear v9 (`micah`) SVGs with muted Terrain Atlas backgrounds, fixed `width`/`height`, and automatic offline initials fallback.
+- **Avatars:** Deterministic gender-aware DiceBear v9 (`micah`) SVGs with muted Terrain Atlas backgrounds, fixed `width`/`height`, and automatic offline initials fallback.
 
 ---
 
@@ -264,11 +292,11 @@ VITE_SHOW_DEMO_LOGIN=true npm run dev
 
 ### Tests & media regeneration
 ```bash
-cd backend && npm run typecheck && npm run build && npm test   # 11/11 pass against real Postgres
+cd backend && npm run typecheck && npm run build && npm test   # 27/27 pass against real Postgres
 cd frontend && npm run typecheck && npm run build
 
-# Regenerate README screenshots and GIF (requires dev servers running + ffmpeg)
-node scripts/capture-media.mjs
+# Regenerate README screenshots, GIF, and /login preview MP4s (requires dev servers running + ffmpeg)
+node scripts/capture-media.mjs --record-demos
 ```
 
 ---
@@ -276,4 +304,4 @@ node scripts/capture-media.mjs
 ## Deployment & Demo Media Notes
 
 - **Vercel Services (`vercel.json`):** Serves `frontend/dist` at `/` and Express (`backend/vercel.cjs`) at `/api/*`. During production builds (`VERCEL_ENV=production`), `backend/scripts/vercel-migrate.mjs` uses Neon's unpooled connection string with `pg_advisory_lock(8421002)` to run `002_courses_and_group_submissions.sql` and idempotent `seed.js` before traffic switches over.
-- **Demo media:** `frontend/public/demo/demo.mp4` and `demo-mobile.mp4` remain committed because the `About` footer section on `/login` embeds them directly as `<video>` previews. Local docs, captures, and generated screenshots under `docs/` are gitignored and never pushed to the repo.
+- **Demo media:** `assets/screenshots/` (`2.8 MB` total) holds the committed README screenshots and walkthrough GIF (`round2-demo.gif`). `frontend/public/demo/demo.mp4` (`900 KB`) and `demo-mobile.mp4` (`306 KB`) power the `<video>` previews in the `About` footer of `/login`. Local audit notes, PDF outputs, and raw captures under `docs/` are gitignored and never pushed to the repo.
