@@ -22,8 +22,23 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
     return;
   }
 
+  // Handle body-parser errors cleanly instead of returning 500 with stack traces.
+  const bodyErr = err as { type?: string; code?: string; detail?: string; message?: string };
+  if (bodyErr?.type === 'entity.too.large') {
+    res.status(413).json({
+      error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body exceeds the 256 KB limit.' },
+    });
+    return;
+  }
+  if (bodyErr?.type === 'entity.parse.failed') {
+    res.status(400).json({
+      error: { code: 'INVALID_JSON', message: 'Request body contains malformed JSON.' },
+    });
+    return;
+  }
+
   // Handle common PostgreSQL error codes cleanly.
-  const pgErr = err as { code?: string; detail?: string; message?: string };
+  const pgErr = bodyErr;
   if (pgErr?.code === '23505') {
     res.status(409).json({
       error: { code: 'DUPLICATE_RECORD', message: 'A record with this unique value already exists.' },

@@ -1,0 +1,74 @@
+name: CI
+
+on:
+  push:
+    branches: [main, 'chore/**']
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: wasim
+          POSTGRES_PASSWORD: ''
+          POSTGRES_HOST_AUTH_METHOD: trust
+          POSTGRES_DB: joineazy_campus_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci
+
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Typecheck and build backend
+        working-directory: backend
+        run: npm run typecheck && npm run build
+
+      - name: Run backend unit, security, migration, and integration tests
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          DATABASE_URL: postgresql://wasim@localhost:5432/joineazy_campus_test
+          JWT_SECRET: ci-test-secret-key-joineazy-campus-2026
+        run: npm test
+
+      - name: Typecheck and build frontend
+        working-directory: frontend
+        run: npm run typecheck && npm run build
+
+      - name: Run frontend pure unit tests
+        run: ./backend/node_modules/.bin/tsx --tsconfig frontend/tsconfig.json scripts/test-frontend-units.mjs
+
+      - name: Assert bundle isolation budgets
+        run: |
+          if grep -q "vendor-charts" frontend/dist/index.html; then
+            echo "FAIL: vendor-charts must not preload in index.html"
+            exit 1
+          fi
+          if grep -q "vendor-motion" frontend/dist/index.html; then
+            echo "FAIL: vendor-motion must not preload in index.html"
+            exit 1
+          fi
+          ENTRY_GZIP=$(gzip -c frontend/dist/assets/index-*.js | wc -c)
+          echo "Entry chunk gzip bytes: $ENTRY_GZIP"
+          test "$ENTRY_GZIP" -lt 15000

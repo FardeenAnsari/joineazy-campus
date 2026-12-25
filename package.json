@@ -4,7 +4,8 @@
   "description": "Root tooling scripts for Joineazy Campus (Playwright demo recording)",
   "type": "module",
   "scripts": {
-    "demo:record": "node scripts/record-demo.mjs"
+    "demo:record": "node scripts/record-demo.mjs",
+    "test:all": "npm --prefix backend test && ./backend/node_modules/.bin/tsx --tsconfig frontend/tsconfig.json scripts/test-frontend-units.mjs"
   },
   "devDependencies": {
     "playwright": "^1.52.0"
