@@ -115,6 +115,12 @@ export function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     setTouched({});
   }, [mode]);
 
+  // Silent warm-up ping wakes serverless API + Postgres while the user enters credentials.
+  React.useEffect(() => {
+    const apiBase = (import.meta.env.VITE_API_URL as string | undefined)?.replace(/\/$/, '') || '/api';
+    fetch(`${apiBase}/health`, { method: 'GET', keepalive: true }).catch(() => {});
+  }, []);
+
   function getValue(key: FieldKey): string {
     if (key === 'fullName') return fullName;
     if (key === 'studentId') return studentId;

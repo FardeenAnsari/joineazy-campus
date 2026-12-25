@@ -42099,11 +42099,11 @@ async function queryCourseTracking(courseId, filters) {
         u.full_name AS student_name,
         u.email AS student_email,
         u.avatar_color,
-        sg.group_id,
-        sg.group_name,
-        sg.group_code,
+        sg.id AS group_id,
+        sg.name AS group_name,
+        sg.code AS group_code,
         sg.leader_id,
-        sg.joined_at,
+        gm.joined_at,
         COALESCE(s.status, 'pending') AS computed_status,
         s.submitted_by,
         su.full_name AS submitted_by_name,
@@ -42114,23 +42114,18 @@ async function queryCourseTracking(courseId, filters) {
         COALESCE(s.note, '') AS note,
         (a.due_date < NOW() AND COALESCE(s.status, 'pending') <> 'acknowledged') AS is_overdue,
         (s.submitted_at IS NOT NULL AND s.submitted_at > a.due_date) AS is_late,
-        (a.submission_type = 'group' AND s.acknowledged_at IS NOT NULL AND s.acknowledged_by <> u.id AND s.submitted_by <> u.id AND sg.joined_at IS NOT NULL AND sg.joined_at > s.acknowledged_at) AS joined_after_ack
+        (a.submission_type = 'group' AND s.acknowledged_at IS NOT NULL AND s.acknowledged_by <> u.id AND s.submitted_by <> u.id AND gm.joined_at IS NOT NULL AND gm.joined_at > s.acknowledged_at) AS joined_after_ack
       FROM assignments a
       JOIN course_enrollments ce ON ce.course_id = a.course_id
       JOIN users u ON u.id = ce.student_id
-      LEFT JOIN LATERAL (
-        SELECT g.id AS group_id, g.name AS group_name, g.code AS group_code,
-               g.leader_id, gm.joined_at
-        FROM group_members gm
-        JOIN groups g ON g.id = gm.group_id
-        WHERE gm.course_id = a.course_id AND gm.user_id = u.id AND gm.status = 'active'
-        LIMIT 1
-      ) sg ON TRUE
+      LEFT JOIN group_members gm
+        ON gm.course_id = a.course_id AND gm.user_id = u.id AND gm.status = 'active'
+      LEFT JOIN groups sg ON sg.id = gm.group_id
       LEFT JOIN submissions s
         ON s.assignment_id = a.id
        AND (
          (a.submission_type = 'individual' AND s.student_id = u.id)
-         OR (a.submission_type = 'group' AND sg.group_id IS NOT NULL AND s.group_id = sg.group_id)
+         OR (a.submission_type = 'group' AND sg.id IS NOT NULL AND s.group_id = sg.id)
        )
       LEFT JOIN users su ON su.id = s.submitted_by
       LEFT JOIN users au ON au.id = s.acknowledged_by
@@ -42138,10 +42133,10 @@ async function queryCourseTracking(courseId, filters) {
         AND (
           a.target_scope = 'all'
           OR (
-            sg.group_id IS NOT NULL
+            sg.id IS NOT NULL
             AND EXISTS (
               SELECT 1 FROM assignment_target_groups atg
-              WHERE atg.assignment_id = a.id AND atg.group_id = sg.group_id
+              WHERE atg.assignment_id = a.id AND atg.group_id = sg.id
             )
           )
         )
@@ -42363,27 +42358,22 @@ coursesRouter.get(
            FROM assignments a
            JOIN courses c ON c.id = a.course_id
            JOIN course_enrollments ce ON ce.course_id = a.course_id
-           LEFT JOIN LATERAL (
-             SELECT g.id AS group_id
-             FROM group_members gm
-             JOIN groups g ON g.id = gm.group_id
-             WHERE gm.course_id = a.course_id AND gm.user_id = ce.student_id AND gm.status = 'active'
-             LIMIT 1
-           ) sg ON TRUE
+           LEFT JOIN group_members gm
+             ON gm.course_id = a.course_id AND gm.user_id = ce.student_id AND gm.status = 'active'
            LEFT JOIN submissions s
              ON s.assignment_id = a.id
             AND (
               (a.submission_type = 'individual' AND s.student_id = ce.student_id)
-              OR (a.submission_type = 'group' AND sg.group_id IS NOT NULL AND s.group_id = sg.group_id)
+              OR (a.submission_type = 'group' AND gm.group_id IS NOT NULL AND s.group_id = gm.group_id)
             )
            WHERE c.professor_id = $1
              AND (
                a.target_scope = 'all'
                OR (
-                 sg.group_id IS NOT NULL
+                 gm.group_id IS NOT NULL
                  AND EXISTS (
                    SELECT 1 FROM assignment_target_groups atg
-                   WHERE atg.assignment_id = a.id AND atg.group_id = sg.group_id
+                   WHERE atg.assignment_id = a.id AND atg.group_id = gm.group_id
                  )
                )
              )
