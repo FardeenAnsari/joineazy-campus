@@ -40,7 +40,10 @@ export default defineConfig({
             id.includes('lucide-react') ||
             id.includes('sonner') ||
             id.includes('@number-flow') ||
-            id.includes('zustand')
+            id.includes('zustand') ||
+            id.includes('/clsx/') ||
+            id.includes('tailwind-merge') ||
+            id.includes('class-variance-authority')
           ) {
             return 'vendor-ui';
           }
