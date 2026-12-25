@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import { getInitials, pluralize } from '../frontend/src/lib/format.ts';
 import { hashString } from '../frontend/src/lib/viewTransition.ts';
-import { getDiceBearAvatarUrl } from '../frontend/src/components/ui/avatar.tsx';
+import { getDiceBearAvatarUrl, inferAvatarPresentation } from '../frontend/src/components/ui/avatar.tsx';
 
 // getInitials
 assert.equal(getInitials('Aarav Sharma'), 'AS');
@@ -25,13 +25,21 @@ assert.equal(hashString('CS401'), hashString('CS401'));
 assert.notEqual(hashString('CS401'), hashString('CS408'));
 assert.ok(hashString('any-course-id') >= 0);
 
-// DiceBear avatar URL stability & encoding
-const u1 = getDiceBearAvatarUrl('aarav.sharma@joineazy.edu', 64);
-const u2 = getDiceBearAvatarUrl('priya.nair@joineazy.edu', 64);
+// DiceBear avatar URL stability, natural hair colors & respectful presentation inference
+const u1 = getDiceBearAvatarUrl('aarav.sharma@joineazy.edu', 64, 'Aarav Sharma');
+const u2 = getDiceBearAvatarUrl('priya.nair@joineazy.edu', 64, 'Priya Nair');
 assert.ok(u1.startsWith('https://api.dicebear.com/9.x/micah/svg?'));
 assert.ok(u1.includes('seed=aarav.sharma%40joineazy.edu'));
 assert.ok(u1.includes('size=64'));
+assert.ok(u1.includes('earringsProbability=0'));
+assert.ok(u2.includes('facialHairProbability=0'));
+assert.ok(u2.includes('hair=full%2Cpixie'));
 assert.notEqual(u1, u2);
 assert.ok(getDiceBearAvatarUrl('   ', 32).includes('seed=campus-member'));
+assert.equal(inferAvatarPresentation('Dr. Vikram Mehta'), 'male');
+assert.equal(inferAvatarPresentation('Dr. Kavita Rao'), 'female');
+assert.equal(inferAvatarPresentation('Fardeen Ansari'), 'male');
+assert.equal(inferAvatarPresentation('Unknown Person'), 'neutral');
+assert.equal(inferAvatarPresentation('Alex Rivera', 'female'), 'female');
 
-console.log('frontend-unit-tests: ALL 16 ASSERTIONS PASSED');
+console.log('frontend-unit-tests: ALL 24 ASSERTIONS PASSED');
