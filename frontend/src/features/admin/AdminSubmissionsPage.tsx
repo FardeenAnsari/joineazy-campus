@@ -232,7 +232,7 @@ export function AdminSubmissionsPage() {
                     <tr key={`${row.assignmentId}-${row.studentId}`} className="align-top hover:bg-[var(--surface-hover)]">
                       <td className="px-5 py-3.5">
                         <div className="flex items-start gap-2.5">
-                          <Avatar name={row.studentName} color={row.avatarColor} size="sm" />
+                          <Avatar name={row.studentName} seed={row.studentEmail} color={row.avatarColor} size="sm" />
                           <div className="min-w-0">
                             <div className="font-medium text-[var(--ink)]">{row.studentName}</div>
                             <div className="font-code text-[11.5px] text-[var(--ink-muted)]">{row.studentCode}</div>

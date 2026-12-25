@@ -490,7 +490,7 @@ export function StudentCoursePage({
                             <tr key={m.id}>
                               <td className="px-5 py-3">
                                 <div className="flex items-center gap-2.5">
-                                  <Avatar name={m.fullName} color={m.avatarColor} size="sm" />
+                                  <Avatar name={m.fullName} seed={m.email} color={m.avatarColor} size="sm" />
                                   <div className="min-w-0">
                                     <div className="truncate font-medium text-[var(--ink)]">{m.fullName}</div>
                                     <div className="truncate text-[12px] text-[var(--ink-muted)]">{m.email}</div>
