@@ -6,14 +6,7 @@
  */
 import * as React from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
-import {
-  Root as DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuPortal,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSeparator,
-} from '@animate-ui/react/primitives/radix-ui/dropdown-menu';
+import { DropdownMenu } from 'radix-ui';
 import {
   BarChart3,
   BookOpenCheck,
@@ -41,8 +34,8 @@ interface NavItem {
 
 function ProfileMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
+    <DropdownMenu.Root>
+      <DropdownMenu.Trigger asChild>
         <button
           type="button"
           aria-label={`Open profile menu for ${user.fullName}`}
@@ -50,12 +43,12 @@ function ProfileMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
         >
           <Avatar name={user.fullName} seed={user.email} color={user.avatarColor} size="sm" />
         </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuPortal>
-        <DropdownMenuContent
+      </DropdownMenu.Trigger>
+      <DropdownMenu.Portal>
+        <DropdownMenu.Content
           align="end"
           sideOffset={8}
-          className="z-[var(--z-dropdown)] min-w-[236px] max-w-[calc(100vw-2rem)] rounded-[var(--radius-lg)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-900)] p-1.5 text-[var(--ink-on-dark)] shadow-[var(--shadow-dark-panel)] focus:outline-none"
+          className="popover-enter z-[var(--z-dropdown)] min-w-[236px] max-w-[calc(100vw-2rem)] rounded-[var(--radius-lg)] border border-[var(--spruce-border-strong)] bg-[var(--spruce-900)] p-1.5 text-[var(--ink-on-dark)] shadow-[var(--shadow-dark-panel)] focus:outline-none"
         >
           <div className="px-2.5 py-2">
             <div className="truncate text-[13.5px] font-semibold text-[var(--ink-on-dark)]">
@@ -72,18 +65,18 @@ function ProfileMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
             </div>
           </div>
 
-          <DropdownMenuSeparator className="my-1 h-px bg-[var(--spruce-border)]" />
+          <DropdownMenu.Separator className="my-1 h-px bg-[var(--spruce-border)]" />
 
-          <DropdownMenuItem
+          <DropdownMenu.Item
             onSelect={onLogout}
             className="flex cursor-pointer items-center gap-2 rounded-[var(--radius-md)] px-2.5 py-2 text-[13px] font-medium text-[var(--ink-on-dark-muted)] outline-none data-[highlighted]:bg-[var(--spruce-850)] data-[highlighted]:text-[var(--ink-on-dark)]"
           >
             <LogOut className="h-4 w-4 shrink-0 text-[var(--amber)]" aria-hidden="true" />
             Sign out
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenuPortal>
-    </DropdownMenu>
+          </DropdownMenu.Item>
+        </DropdownMenu.Content>
+      </DropdownMenu.Portal>
+    </DropdownMenu.Root>
   );
 }
 

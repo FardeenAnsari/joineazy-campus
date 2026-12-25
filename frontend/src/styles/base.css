@@ -255,6 +255,54 @@
   animation: topo-drift-slow 42s ease-in-out infinite;
 }
 
+/* Native Radix Dialog & Dropdown GPU-composited entrances (origin-aware popovers). */
+@keyframes overlay-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes dialog-enter {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -48%) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes popover-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.dialog-overlay[data-state='open'] {
+  animation: overlay-fade 160ms var(--ease-out);
+}
+
+.dialog-content[data-state='open'] {
+  animation: dialog-enter 190ms var(--ease-out);
+}
+
+.popover-enter {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top right);
+}
+
+.popover-enter[data-state='open'] {
+  animation: popover-enter 140ms var(--ease-out);
+}
+
 /* Skip link for keyboard-only navigation. */
 .skip-link {
   position: fixed;
@@ -284,6 +332,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .animate-topo-drift,
+  .dialog-overlay,
+  .dialog-content,
+  .popover-enter,
   .horizon-breath,
   .auth-nudge,
   .relay-ring-pulse,
