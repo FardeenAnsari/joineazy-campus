@@ -92,7 +92,7 @@ export function GroupAckRelay({
           return (
             <div key={member.id} className="flex items-center gap-2.5">
               <div className="relative">
-                <Avatar name={member.fullName} color={member.avatarColor} size="md" />
+                <Avatar name={member.fullName} seed={member.email} color={member.avatarColor} size="md" />
                 {isLeader && pulseKey > 0 ? (
                   <span
                     key={pulseKey}

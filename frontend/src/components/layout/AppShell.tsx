@@ -48,7 +48,7 @@ function ProfileMenu({ user, onLogout }: { user: User; onLogout: () => void }) {
           aria-label={`Open profile menu for ${user.fullName}`}
           className="press-scale inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--amber)] cursor-pointer"
         >
-          <Avatar name={user.fullName} color={user.avatarColor} size="sm" />
+          <Avatar name={user.fullName} seed={user.email} color={user.avatarColor} size="sm" />
         </button>
       </DropdownMenuTrigger>
       <DropdownMenuPortal>
@@ -227,7 +227,7 @@ export function AppShell({ pendingInviteCount = 0 }: { pendingInviteCount?: numb
       {user ? (
         <div className="relative z-10 shrink-0 border-t border-[var(--spruce-border)] p-3">
           <div className="flex items-center gap-2.5 rounded-[var(--radius-md)] px-2 py-2">
-            <Avatar name={user.fullName} color={user.avatarColor} size="md" />
+            <Avatar name={user.fullName} seed={user.email} color={user.avatarColor} size="md" />
             <div className="min-w-0 flex-1">
               <div className="truncate text-[13.5px] font-medium text-[var(--ink-on-dark)]">
                 {user.fullName}
